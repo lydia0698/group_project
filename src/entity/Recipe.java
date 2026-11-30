@@ -7,14 +7,24 @@ public class Recipe {
     private final String id;
     private final String name;
     private final List<RecipeIngredient> ingredients;
+    private final String instructions;
 
     public Recipe(
             String id,
             String name,
             List<RecipeIngredient> ingredients) {
+        this(id, name, ingredients, "");
+    }
+
+    public Recipe(
+            String id,
+            String name,
+            List<RecipeIngredient> ingredients,
+            String instructions) {
         this.id = id;
         this.name = name;
         this.ingredients = List.copyOf(ingredients);
+        this.instructions = instructions;
     }
 
     public String getId() {
@@ -27,5 +37,9 @@ public class Recipe {
 
     public List<RecipeIngredient> getIngredients() {
         return ingredients;
+    }
+
+    public String getInstructions() {
+        return instructions;
     }
 }
