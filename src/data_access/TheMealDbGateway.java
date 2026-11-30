@@ -19,15 +19,19 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import use_case.recipe.RecipeIngredientSearchGateway;
 
 public class TheMealDbGateway
-        implements RecipeGateway, RecipeSearchGateway {
+        implements RecipeGateway, RecipeSearchGateway, RecipeIngredientSearchGateway {
 
     private static final String LOOKUP_URL =
             "https://www.themealdb.com/api/json/v1/1/lookup.php?i=";
 
     private static final String SEARCH_URL =
             "https://www.themealdb.com/api/json/v1/1/search.php?s=";
+
+    private static final String FILTER_URL =
+            "https://www.themealdb.com/api/json/v1/1/filter.php?i=";
 
     private final HttpClient client;
 
@@ -88,7 +92,10 @@ public class TheMealDbGateway
                 }
             }
 
-            return new Recipe(id, name, ingredients);
+            String instructions =
+                    meal.optString("strInstructions", "").trim();
+
+            return new Recipe(id, name, ingredients, instructions);
 
         } catch (JSONException exception) {
             throw new IllegalStateException(
@@ -131,6 +138,43 @@ public class TheMealDbGateway
                 recipes.add(new RecipeSummary(id, name));
             }
 
+        } catch (JSONException exception) {
+            throw new IllegalStateException(
+                    "Unable to retrieve recipe information.",
+                    exception);
+        }
+
+        return List.copyOf(recipes);
+    }
+
+    @Override
+    public List<RecipeSummary> searchByIngredient(String ingredient) {
+        if (ingredient == null || ingredient.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Ingredient is required.");
+        }
+
+        String encodedIngredient = URLEncoder.encode(
+                ingredient.trim(), StandardCharsets.UTF_8);
+
+        JSONArray meals =
+                requestMeals(FILTER_URL + encodedIngredient);
+
+        if (meals == null || meals.isEmpty()) {
+            return List.of();
+        }
+
+        List<RecipeSummary> recipes = new ArrayList<>();
+
+        try {
+            for (int i = 0; i < meals.length(); i++) {
+                JSONObject meal = meals.getJSONObject(i);
+
+                String id = meal.getString("idMeal").trim();
+                String name = meal.getString("strMeal").trim();
+
+                recipes.add(new RecipeSummary(id, name));
+            }
         } catch (JSONException exception) {
             throw new IllegalStateException(
                     "Unable to retrieve recipe information.",
