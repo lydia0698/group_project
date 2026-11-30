@@ -31,6 +31,11 @@ import view.MainFrame;
 import view.ManagePantryView;
 import view.ShoppingListView;
 import view.TrackExpirationView;
+import interface_adapter.search_recipes.SearchRecipesController;
+import interface_adapter.search_recipes.SearchRecipesPresenter;
+import interface_adapter.search_recipes.SearchRecipesViewModel;
+import use_case.search_recipes.SearchRecipesInteractor;
+import view.SearchRecipesView;
 
 public class AppBuilder {
 
@@ -63,6 +68,28 @@ public class AppBuilder {
                 new GenerateShoppingListPresenter(shoppingViewModel);
 
         TheMealDbGateway recipeGateway = new TheMealDbGateway();
+
+        // UC2: Search Recipes by Pantry Ingredients
+        SearchRecipesViewModel recipesViewModel =
+                new SearchRecipesViewModel();
+
+        SearchRecipesPresenter recipesPresenter =
+                new SearchRecipesPresenter(recipesViewModel);
+
+        SearchRecipesInteractor recipesInteractor =
+                new SearchRecipesInteractor(
+                        repository,
+                        recipeGateway,
+                        recipeGateway,
+                        recipesPresenter);
+
+        SearchRecipesController recipesController =
+                new SearchRecipesController(recipesInteractor);
+
+        SearchRecipesView recipesView =
+                new SearchRecipesView(
+                        recipesController,
+                        recipesViewModel);
 
         GenerateShoppingListInteractor shoppingInteractor =
                 new GenerateShoppingListInteractor(
@@ -133,6 +160,7 @@ public class AppBuilder {
         // Build main window
         MainFrame mainFrame = new MainFrame(pantryView);
 
+        mainFrame.addRecipesTab(recipesView);
         mainFrame.addShoppingListTab(shoppingView);
         mainFrame.addExpirationTab(expirationView);
 
