@@ -58,6 +58,7 @@ public class SearchRecipesPresenter
     @Override
     public void presentError(String message) {
 
+        viewModel.setSelectedRecipe(null);
         viewModel.setErrorMessage(message);
         viewModel.firePropertyChanged();
     }
