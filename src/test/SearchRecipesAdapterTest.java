@@ -113,6 +113,19 @@ public class SearchRecipesAdapterTest {
         // Test 7: Observer notifications
         check(notifications[0] == 6,
                 "property change notifications");
+
+        // Test 8: Clear stale recipe details after failed selection
+        controller.selectRecipe("123");
+
+        check(viewModel.getSelectedRecipe() != null,
+                "successful recipe selection before failure");
+
+        controller.selectRecipe("999");
+
+        check(viewModel.getSelectedRecipe() == null
+                        && viewModel.getErrorMessage()
+                        .equals("Recipe not found."),
+                "clear stale recipe details after failed selection");
     }
 
     private static void check(boolean condition, String name) {
