@@ -135,7 +135,9 @@ public class TheMealDbGateway
                             "Recipe search results are incomplete.");
                 }
 
-                recipes.add(new RecipeSummary(id, name));
+                String imageUrl = meal.optString("strMealThumb", "").trim();
+
+                recipes.add(new RecipeSummary(id, name, imageUrl));
             }
 
         } catch (JSONException exception) {
@@ -173,7 +175,9 @@ public class TheMealDbGateway
                 String id = meal.getString("idMeal").trim();
                 String name = meal.getString("strMeal").trim();
 
-                recipes.add(new RecipeSummary(id, name));
+                String imageUrl = meal.optString("strMealThumb", "").trim();
+
+                recipes.add(new RecipeSummary(id, name, imageUrl));
             }
         } catch (JSONException exception) {
             throw new IllegalStateException(
