@@ -2,6 +2,7 @@
 package view;
 
 import entity.PantryItem;
+import entity.StorageCondition;
 import interface_adapter.manage_pantry.ManagePantryController;
 import interface_adapter.manage_pantry.ManagePantryViewModel;
 
@@ -33,7 +34,11 @@ public class ManagePantryView extends JPanel {
         add(title, BorderLayout.NORTH);
 
         String[] columns = {
-                "ID", "Ingredient", "Quantity", "Expiration Date"
+                "ID",
+                "Ingredient",
+                "Quantity",
+                "Storage Condition",
+                "Purchase Date"
         };
 
         tableModel = new DefaultTableModel(columns, 0) {
@@ -113,6 +118,7 @@ public class ManagePantryView extends JPanel {
         return quantity + unit;
     }
 
+
     private void refreshTable() {
         tableModel.setRowCount(0);
 
@@ -121,10 +127,16 @@ public class ManagePantryView extends JPanel {
                     item.getId(),
                     item.getName(),
                     formatQuantity(item),
-                    item.getExpirationDate()
+                    item.getStorageCondition() == null
+                            ? ""
+                            : item.getStorageCondition(),
+                    item.getPurchaseDate() == null
+                            ? ""
+                            : item.getPurchaseDate().toString()
             });
         }
     }
+
 
     private void addItem() {
         showItemDialog(null);
@@ -179,81 +191,117 @@ public class ManagePantryView extends JPanel {
         }
     }
 
+
     private void showItemDialog(PantryItem existingItem) {
 
         boolean editing = existingItem != null;
 
         JTextField nameField = new JTextField(
-                editing ? existingItem.getName() : "");
+                editing ? existingItem.getName() : "", 15);
 
         JTextField quantityField = new JTextField(
-                editing ? formatQuantity(existingItem) : "");
+                editing ? formatQuantity(existingItem) : "", 15);
 
-        JTextField expirationField = new JTextField(
-                editing && existingItem.getExpirationDate() != null
-                        ? existingItem.getExpirationDate().toString()
-                        : "");
+        JComboBox<StorageCondition> storageBox =
+                new JComboBox<>(StorageCondition.values());
 
-        JPanel panel = new JPanel(new GridLayout(3, 2, 5, 5));
+        if (editing && existingItem.getStorageCondition() != null) {
+            storageBox.setSelectedItem(
+                    existingItem.getStorageCondition());
+        }
+
+        JTextField purchaseField = new JTextField(
+                editing && existingItem.getPurchaseDate() != null
+                        ? existingItem.getPurchaseDate().toString()
+                        : "", 15);
+
+        JPanel panel = new JPanel(
+                new GridLayout(4, 2, 8, 8));
 
         panel.add(new JLabel("Ingredient:"));
         panel.add(nameField);
 
-        panel.add(new JLabel("Quantity (e.g. 500ml, 200g, 3):"));
+        panel.add(new JLabel("Quantity (e.g. 500ml, 3):"));
         panel.add(quantityField);
 
-        panel.add(new JLabel("Expiration (yyyy-MM-dd):"));
-        panel.add(expirationField);
+        panel.add(new JLabel("Storage condition:"));
+        panel.add(storageBox);
 
-        int result = JOptionPane.showConfirmDialog(
-                this,
-                panel,
-                editing ? "Edit Item" : "Add Item",
-                JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE);
+        panel.add(new JLabel("Purchase date (yyyy-MM-dd):"));
+        panel.add(purchaseField);
 
-        if (result != JOptionPane.OK_OPTION) {
-            return;
-        }
+        while (true) {
+            int result = JOptionPane.showConfirmDialog(
+                    this,
+                    panel,
+                    editing ? "Edit Item" : "Add Item",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE
+            );
 
-        try {
-            String name = nameField.getText().trim();
-            String quantityText = quantityField.getText().trim();
-
-            String dateText = expirationField.getText().trim();
-
-            LocalDate expirationDate = dateText.isEmpty()
-                    ? null
-                    : LocalDate.parse(dateText);
-
-            if (editing) {
-                controller.updateItem(
-                        existingItem.getId(),
-                        name,
-                        quantityText,
-                        expirationDate
-                );
-            } else {
-                controller.addItem(
-                        name,
-                        quantityText,
-                        expirationDate
-                );
+            if (result != JOptionPane.OK_OPTION) {
+                return;
             }
 
-        } catch (DateTimeParseException ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Date must use yyyy-MM-dd format.",
-                    "Error",
-                    JOptionPane.ERROR_MESSAGE);
+            try {
+                String name = nameField.getText().trim();
+                String quantity = quantityField.getText().trim();
 
-        } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    ex.getMessage(),
-                    "Error",
-                    JOptionPane.ERROR_MESSAGE);
+                String purchaseText =
+                        purchaseField.getText().trim();
+
+                if (purchaseText.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "Please enter a purchase date.");
+                }
+
+                LocalDate purchaseDate =
+                        LocalDate.parse(purchaseText);
+
+                if (purchaseDate.isAfter(LocalDate.now())) {
+                    throw new IllegalArgumentException(
+                            "Purchase date cannot be in the future.");
+                }
+
+                StorageCondition condition =
+                        (StorageCondition)
+                                storageBox.getSelectedItem();
+
+                if (editing) {
+                    controller.updateItem(
+                            existingItem.getId(),
+                            name,
+                            quantity,
+                            condition,
+                            purchaseDate
+                    );
+                } else {
+                    controller.addItem(
+                            name,
+                            quantity,
+                            condition,
+                            purchaseDate
+                    );
+                }
+
+                return;
+
+            } catch (DateTimeParseException ex) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Date must use yyyy-MM-dd format.",
+                        "Invalid Date",
+                        JOptionPane.ERROR_MESSAGE
+                );
+
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        ex.getMessage(),
+                        "Invalid Input",
+                        JOptionPane.ERROR_MESSAGE
+                );
+            }
         }
     }
 }

@@ -34,6 +34,15 @@ public class ManagePantryInteractor implements ManagePantryInputBoundary {
                     inputData.getExpirationDate()
             );
 
+            item.setStorageCondition(
+                    inputData.getStorageCondition());
+
+            item.setPurchaseDate(
+                    inputData.getPurchaseDate());
+
+            item.setStorageStartDate(
+                    inputData.getStorageStartDate());
+
             repository.save(item);
             presentInventory("Item added successfully");
 
@@ -61,14 +70,33 @@ public class ManagePantryInteractor implements ManagePantryInputBoundary {
                     inputData.getExpirationDate()
             );
 
-            updated.setStorageCondition(
-                    existing.getStorageCondition());
 
-            updated.setStorageStartDate(
-                    existing.getStorageStartDate());
+            if (inputData.getStorageCondition() != null
+                    && inputData.getPurchaseDate() != null) {
 
-            updated.setPurchaseDate(
-                    existing.getPurchaseDate());
+                // Apply newly entered pantry information.
+                updated.setStorageCondition(
+                        inputData.getStorageCondition());
+
+                updated.setPurchaseDate(
+                        inputData.getPurchaseDate());
+
+                updated.setStorageStartDate(
+                        inputData.getStorageStartDate());
+
+            } else {
+
+                // Preserve storage information for older callers.
+                updated.setStorageCondition(
+                        existing.getStorageCondition());
+
+                updated.setPurchaseDate(
+                        existing.getPurchaseDate());
+
+                updated.setStorageStartDate(
+                        existing.getStorageStartDate());
+            }
+
 
             repository.save(updated);
             presentInventory("Item updated successfully");

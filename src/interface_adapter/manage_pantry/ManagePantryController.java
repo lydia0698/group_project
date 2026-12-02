@@ -3,6 +3,7 @@ package interface_adapter.manage_pantry;
 
 import use_case.manage_pantry.ManagePantryInputBoundary;
 import use_case.manage_pantry.ManagePantryInputData;
+import entity.StorageCondition;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -87,4 +88,65 @@ public class ManagePantryController {
     public void listItems() {
         interactor.listItems();
     }
+
+    public void addItem(
+            String name,
+            String quantityText,
+            StorageCondition storageCondition,
+            LocalDate purchaseDate) {
+
+        if (purchaseDate == null) {
+            throw new IllegalArgumentException(
+                    "Purchase date is required.");
+        }
+
+        String id = UUID.randomUUID().toString();
+
+        // Reuse the existing quantity parser.
+        ManagePantryInputData basic = createInputData(
+                id, name, quantityText, null);
+
+        ManagePantryInputData input = new ManagePantryInputData(
+                id,
+                basic.getName(),
+                basic.getQuantity(),
+                basic.getUnit(),
+                null,
+                storageCondition,
+                purchaseDate,
+                purchaseDate
+        );
+
+        interactor.addItem(input);
+    }
+
+    public void updateItem(
+            String id,
+            String name,
+            String quantityText,
+            StorageCondition storageCondition,
+            LocalDate purchaseDate) {
+
+        if (purchaseDate == null) {
+            throw new IllegalArgumentException(
+                    "Purchase date is required.");
+        }
+
+        ManagePantryInputData basic = createInputData(
+                id, name, quantityText, null);
+
+        ManagePantryInputData input = new ManagePantryInputData(
+                id,
+                basic.getName(),
+                basic.getQuantity(),
+                basic.getUnit(),
+                null,
+                storageCondition,
+                purchaseDate,
+                purchaseDate
+        );
+
+        interactor.updateItem(input);
+    }
+
 }
