@@ -21,6 +21,7 @@ import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableRowSorter;
 import java.awt.*;
+import java.text.ParseException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
@@ -296,21 +297,47 @@ public class ManagePantryView extends JPanel {
         input.setMinimumSize(new Dimension(100, UITheme.INPUT_HEIGHT));
     }
 
-    private static JSpinner createDateSpinner() {
+    static JSpinner createDateSpinner() {
         SpinnerDateModel model = new SpinnerDateModel();
         model.setValue(new Date());
         JSpinner spinner = new JSpinner(model);
-        spinner.setEditor(new JSpinner.DateEditor(spinner, "yyyy-MM-dd"));
+        JSpinner.DateEditor editor =
+                new JSpinner.DateEditor(spinner, "yyyy-MM-dd");
+        editor.getFormat().setLenient(false);
+        // Keep invalid text visible when the field loses focus. Otherwise the
+        // formatter silently restores the previous value (usually today)
+        // before the Add button can validate it.
+        editor.getTextField().setFocusLostBehavior(
+                JFormattedTextField.PERSIST);
+        spinner.setEditor(editor);
         return spinner;
+    }
+
+    static LocalDate readDateSpinner(JSpinner spinner)
+            throws ParseException {
+        // Commit the text currently visible in the editor before reading the
+        // model. With strict parsing enabled, impossible dates are rejected
+        // instead of being silently normalized to another calendar date.
+        spinner.commitEdit();
+        return ((Date) spinner.getValue())
+                .toInstant()
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
     }
 
     private void submitNewItem() {
         String name = nameField.getText().trim();
         String quantity = quantityField.getText().trim();
-        LocalDate purchaseDate = ((Date) purchaseDateSpinner.getValue())
-                .toInstant()
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate();
+        LocalDate purchaseDate;
+
+        try {
+            purchaseDate = readDateSpinner(purchaseDateSpinner);
+        } catch (ParseException exception) {
+            showFormFeedback(
+                    "Please enter a valid purchase date using yyyy-MM-dd.",
+                    true);
+            return;
+        }
 
         if (purchaseDate.isAfter(LocalDate.now())) {
             showFormFeedback("Purchase date cannot be in the future.", true);
