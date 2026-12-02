@@ -24,6 +24,12 @@ public class RecipeIngredientSearchTest {
         for (RecipeSummary summary : recipes) {
             System.out.println(summary.getId() + " - "
                     + summary.getName());
+
+            System.out.println(summary.getImageUrl());
+
+            if (summary.getImageUrl().isBlank()) {
+                throw new AssertionError("Missing image URL");
+            }
         }
 
         System.out.println("PASS: ingredient search");

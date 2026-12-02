@@ -8,102 +8,182 @@ import interface_adapter.search_recipes.SearchRecipesViewModel;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
 
 public class SearchRecipesView extends JPanel {
 
     private final SearchRecipesViewModel viewModel;
+    private final SearchRecipesController controller;
 
     private final JComboBox<String> ingredientBox;
-    private final DefaultListModel<RecipeSummary> recipeModel;
-    private final JList<RecipeSummary> recipeList;
+    private final JPanel recipeCardsPanel;
     private final JTextArea detailsArea;
     private final JLabel statusLabel;
+    private final JLabel resultsLabel;
+
+    private List<RecipeSummary> displayedRecipes = new ArrayList<>();
 
     public SearchRecipesView(
             SearchRecipesController controller,
             SearchRecipesViewModel viewModel) {
 
+        this.controller = controller;
         this.viewModel = viewModel;
 
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(20, 20));
+        setBackground(new Color(0xF8F9F5));
         setBorder(BorderFactory.createEmptyBorder(
-                15, 15, 15, 15));
+                30, 35, 30, 35));
+
+        // Page title
 
         JLabel title = new JLabel("Find Recipes");
-        title.setFont(new Font("Arial", Font.BOLD, 22));
+        title.setFont(new Font("Arial", Font.BOLD, 32));
+        title.setForeground(new Color(0x244B3B));
+
+        JLabel subtitle = new JLabel(
+                "Discover delicious meals with ingredients you already have.");
+        subtitle.setFont(new Font("Arial", Font.PLAIN, 14));
+        subtitle.setForeground(new Color(0x65766A));
+
+        JPanel titlePanel = new JPanel();
+        titlePanel.setLayout(
+                new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
+        titlePanel.setOpaque(false);
+        titlePanel.add(title);
+        titlePanel.add(Box.createVerticalStrut(8));
+        titlePanel.add(subtitle);
+
+        // Search controls
 
         ingredientBox = new JComboBox<>();
+        ingredientBox.setFont(new Font("Arial", Font.PLAIN, 14));
+        ingredientBox.setPreferredSize(new Dimension(200, 42));
 
-        JButton refreshButton = new JButton("Refresh Pantry");
+        JButton refreshButton = new JButton("Refresh");
+        refreshButton.setBackground(new Color(0xEDF1E9));
+        refreshButton.setForeground(new Color(0x244B3B));
+        refreshButton.setPreferredSize(new Dimension(100, 42));
+
         JButton searchButton = new JButton("Search Recipes");
+        searchButton.setBackground(new Color(0x47775B));
+        searchButton.setForeground(Color.WHITE);
+        searchButton.setFont(new Font("Arial", Font.BOLD, 14));
+        searchButton.setPreferredSize(new Dimension(160, 42));
 
-        JPanel controls = new JPanel(new BorderLayout(10, 0));
-        controls.add(new JLabel("Available ingredient"),
-                BorderLayout.WEST);
-        controls.add(ingredientBox, BorderLayout.CENTER);
+        JLabel searchTitle = new JLabel("What's in your pantry?");
+        searchTitle.setFont(new Font("Arial", Font.BOLD, 18));
+        searchTitle.setForeground(new Color(0x244B3B));
 
-        JPanel buttons = new JPanel(new FlowLayout());
+        JLabel ingredientLabel = new JLabel(
+                "Select an available ingredient");
+        ingredientLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        ingredientLabel.setForeground(new Color(0x65766A));
+
+        JPanel searchLabels = new JPanel();
+        searchLabels.setLayout(
+                new BoxLayout(searchLabels, BoxLayout.Y_AXIS));
+        searchLabels.setOpaque(false);
+        searchLabels.add(searchTitle);
+        searchLabels.add(Box.createVerticalStrut(8));
+        searchLabels.add(ingredientLabel);
+
+        JPanel searchRow = new JPanel(new BorderLayout(12, 0));
+        searchRow.setOpaque(false);
+        searchRow.add(ingredientBox, BorderLayout.CENTER);
+
+        JPanel buttons = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.setOpaque(false);
         buttons.add(refreshButton);
         buttons.add(searchButton);
 
-        controls.add(buttons, BorderLayout.EAST);
+        searchRow.add(buttons, BorderLayout.EAST);
+
+        JPanel controls = new JPanel(new BorderLayout(0, 15));
+        controls.setBackground(Color.WHITE);
+        controls.setBorder(BorderFactory.createCompoundBorder(
+                new com.formdev.flatlaf.ui.FlatLineBorder(
+                        new Insets(0, 0, 0, 0),
+                        new Color(0xDCE5DB), 1, 20),
+                BorderFactory.createEmptyBorder(20, 24, 20, 24)));
+
+        controls.add(searchLabels, BorderLayout.NORTH);
+        controls.add(searchRow, BorderLayout.CENTER);
 
         JPanel header = new JPanel(new BorderLayout(0, 15));
-        header.add(title, BorderLayout.NORTH);
+        header.setOpaque(false);
+        header.add(titlePanel, BorderLayout.NORTH);
         header.add(controls, BorderLayout.CENTER);
 
         add(header, BorderLayout.NORTH);
 
-        recipeModel = new DefaultListModel<>();
-        recipeList = new JList<>(recipeModel);
+        // Recipe results
 
-        recipeList.setSelectionMode(
-                ListSelectionModel.SINGLE_SELECTION);
+        resultsLabel = new JLabel("Matching Recipes");
+        resultsLabel.setFont(new Font("Arial", Font.BOLD, 20));
+        resultsLabel.setForeground(new Color(0x244B3B));
 
-        recipeList.setCellRenderer(
-                new DefaultListCellRenderer() {
-                    @Override
-                    public Component getListCellRendererComponent(
-                            JList<?> list, Object value,
-                            int index, boolean isSelected,
-                            boolean cellHasFocus) {
+        recipeCardsPanel = new JPanel(new GridLayout(0, 2, 16, 16));
+        recipeCardsPanel.setBackground(new Color(0xF8F9F5));
 
-                        super.getListCellRendererComponent(
-                                list, value, index,
-                                isSelected, cellHasFocus);
+        JPanel cardsWrapper = new JPanel(new BorderLayout());
+        cardsWrapper.setOpaque(false);
+        cardsWrapper.add(recipeCardsPanel, BorderLayout.NORTH);
 
-                        if (value instanceof RecipeSummary recipe) {
-                            setText(recipe.getName());
-                        }
+        JScrollPane resultsPane = new JScrollPane(cardsWrapper);
+        resultsPane.setBorder(BorderFactory.createEmptyBorder());
+        resultsPane.getViewport().setBackground(new Color(0xF8F9F5));
+        resultsPane.getVerticalScrollBar().setUnitIncrement(16);
 
-                        return this;
-                    }
-                });
+        JPanel resultsSection = new JPanel(new BorderLayout(0, 15));
+        resultsSection.setOpaque(false);
+        resultsSection.add(resultsLabel, BorderLayout.NORTH);
+        resultsSection.add(resultsPane, BorderLayout.CENTER);
+        resultsSection.setPreferredSize(new Dimension(520, 400));
+
+        // Recipe details
+
+        JLabel detailsTitle = new JLabel("Recipe Details");
+        detailsTitle.setFont(new Font("Arial", Font.BOLD, 20));
+        detailsTitle.setForeground(new Color(0x244B3B));
 
         detailsArea = new JTextArea();
         detailsArea.setEditable(false);
         detailsArea.setLineWrap(true);
         detailsArea.setWrapStyleWord(true);
-
-        JScrollPane resultsPane = new JScrollPane(recipeList);
-        resultsPane.setBorder(
-                BorderFactory.createTitledBorder("Matching Recipes"));
+        detailsArea.setFont(new Font("Arial", Font.PLAIN, 14));
+        detailsArea.setForeground(new Color(0x244B3B));
+        detailsArea.setBackground(Color.WHITE);
+        detailsArea.setMargin(new Insets(15, 15, 15, 15));
 
         JScrollPane detailsPane = new JScrollPane(detailsArea);
-        detailsPane.setBorder(
-                BorderFactory.createTitledBorder("Recipe Details"));
+        detailsPane.setBorder(BorderFactory.createEmptyBorder());
+
+        JPanel detailsSection = new JPanel(new BorderLayout(0, 15));
+        detailsSection.setOpaque(false);
+        detailsSection.add(detailsTitle, BorderLayout.NORTH);
+        detailsSection.add(detailsPane, BorderLayout.CENTER);
+        detailsSection.setPreferredSize(new Dimension(300, 400));
+
+        // Main content
 
         JSplitPane splitPane = new JSplitPane(
                 JSplitPane.HORIZONTAL_SPLIT,
-                resultsPane,
-                detailsPane);
+                resultsSection,
+                detailsSection);
 
-        splitPane.setResizeWeight(0.35);
+        splitPane.setResizeWeight(0.65);
+        splitPane.setDividerSize(12);
+        splitPane.setBorder(BorderFactory.createEmptyBorder());
 
         add(splitPane, BorderLayout.CENTER);
 
         statusLabel = new JLabel(" ");
         add(statusLabel, BorderLayout.SOUTH);
+
+        // Event listeners
 
         refreshButton.addActionListener(
                 event -> controller.loadPantryIngredients());
@@ -111,17 +191,6 @@ public class SearchRecipesView extends JPanel {
         searchButton.addActionListener(event ->
                 controller.searchByIngredient(
                         (String) ingredientBox.getSelectedItem()));
-
-        recipeList.addListSelectionListener(event -> {
-            if (!event.getValueIsAdjusting()) {
-                RecipeSummary selected =
-                        recipeList.getSelectedValue();
-
-                if (selected != null) {
-                    controller.selectRecipe(selected.getId());
-                }
-            }
-        });
 
         viewModel.addPropertyChangeListener(
                 event -> refreshFromViewModel());
@@ -143,41 +212,56 @@ public class SearchRecipesView extends JPanel {
         if (selectedIngredient != null
                 && viewModel.getPantryIngredients()
                 .contains(selectedIngredient)) {
+
             ingredientBox.setSelectedItem(selectedIngredient);
         }
 
-        boolean resultsChanged =
-                recipeModel.size() != viewModel.getRecipes().size();
+        // Rebuild cards only when results change
 
-        if (!resultsChanged) {
-            for (int i = 0; i < recipeModel.size(); i++) {
-                if (recipeModel.get(i)
-                        != viewModel.getRecipes().get(i)) {
-                    resultsChanged = true;
-                    break;
-                }
+        List<RecipeSummary> recipes = viewModel.getRecipes();
+
+        if (!displayedRecipes.equals(recipes)) {
+
+            displayedRecipes = new ArrayList<>(recipes);
+
+            recipeCardsPanel.removeAll();
+
+            for (RecipeSummary summary : recipes) {
+
+                RecipeCard card = new RecipeCard(
+                        summary,
+                        () -> {
+                            detailsArea.setText("");
+                            controller.selectRecipe(summary.getId());
+                        });
+
+                recipeCardsPanel.add(card);
             }
+
+            recipeCardsPanel.revalidate();
+            recipeCardsPanel.repaint();
         }
 
-        if (resultsChanged) {
-            recipeModel.clear();
+        resultsLabel.setText(
+                "Matching Recipes (" + recipes.size() + ")");
 
-            for (RecipeSummary recipe : viewModel.getRecipes()) {
-                recipeModel.addElement(recipe);
-            }
-        }
+        // Update selected recipe details
 
         Recipe recipe = viewModel.getSelectedRecipe();
 
         if (recipe == null) {
+
             detailsArea.setText("");
+
         } else {
+
             StringBuilder details = new StringBuilder();
 
             details.append(recipe.getName())
                     .append("\n\nIngredients:\n");
 
             for (RecipeIngredient ingredient : recipe.getIngredients()) {
+
                 details.append("- ")
                         .append(ingredient.getName())
                         .append(" — ")

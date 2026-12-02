@@ -3,8 +3,13 @@ package entity;
 public class RecipeSummary {
     private final String id;
     private final String name;
+    private final String imageUrl;
 
     public RecipeSummary(String id, String name) {
+        this(id, name, "");
+    }
+
+    public RecipeSummary(String id, String name, String imageUrl) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException(
                     "Recipe ID is required.");
@@ -17,6 +22,7 @@ public class RecipeSummary {
 
         this.id = id.trim();
         this.name = name.trim();
+        this.imageUrl = imageUrl == null ? "" : imageUrl.trim();
     }
 
     public String getId() {
@@ -25,5 +31,9 @@ public class RecipeSummary {
 
     public String getName() {
         return name;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
     }
 }
