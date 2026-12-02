@@ -6,6 +6,7 @@ import interface_adapter.track_expiration.TrackExpirationController;
 import interface_adapter.track_expiration.TrackExpirationViewModel;
 import use_case.track_expiration.ExpirationResult;
 import use_case.track_expiration.ShelfLifeEstimate;
+import entity.StorageCondition;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -14,6 +15,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Optional;
+import javax.swing.table.DefaultTableCellRenderer;
 
 public class TrackExpirationView extends JPanel {
 
@@ -42,7 +44,6 @@ public class TrackExpirationView extends JPanel {
         String[] columns = {
                 "Ingredient",
                 "Quantity",
-                "Unit",
                 "Expiration Date",
                 "Status"
         };
@@ -59,26 +60,56 @@ public class TrackExpirationView extends JPanel {
                 ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
 
+
+        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(
+                    JTable table,
+                    Object value,
+                    boolean isSelected,
+                    boolean hasFocus,
+                    int row,
+                    int column) {
+
+                Component cell = super.getTableCellRendererComponent(
+                        table, value, isSelected, hasFocus, row, column);
+
+                int modelRow = table.convertRowIndexToModel(row);
+
+                String status = table.getModel()
+                        .getValueAt(modelRow, 3)
+                        .toString();
+
+                if ("Expired".equals(status)) {
+                    cell.setBackground(Color.LIGHT_GRAY);
+                    cell.setForeground(Color.BLACK);
+
+                } else if ("Expiring Soon".equals(status)) {
+                    cell.setBackground(new Color(255, 200, 200));
+                    cell.setForeground(Color.BLACK);
+
+                } else {
+                    cell.setBackground(Color.WHITE);
+                    cell.setForeground(Color.BLACK);
+                }
+
+                return cell;
+            }
+        });
+
         add(new JScrollPane(table), BorderLayout.CENTER);
 
         JButton checkButton =
                 new JButton("Check Expiration");
 
-        JButton storageButton =
-                new JButton("Set Storage Information");
-
         JPanel buttonPanel = new JPanel(
                 new FlowLayout(FlowLayout.CENTER));
 
         buttonPanel.add(checkButton);
-        buttonPanel.add(storageButton);
         add(buttonPanel, BorderLayout.SOUTH);
 
         checkButton.addActionListener(
                 e -> controller.checkExpiration());
-
-        storageButton.addActionListener(
-                e -> showStorageDialog());
 
         viewModel.addPropertyChangeListener(evt -> {
 
@@ -110,183 +141,19 @@ public class TrackExpirationView extends JPanel {
         controller.checkExpiration();
     }
 
-    private void showStorageDialog() {
+    private String formatQuantity(PantryItem item) {
 
-        int selectedRow = table.getSelectedRow();
+        String quantity = item.getQuantity()
+                .stripTrailingZeros()
+                .toPlainString();
 
-        if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Please select an ingredient first.");
-            return;
+        String unit = item.getUnit();
+
+        if ("pcs".equalsIgnoreCase(unit)) {
+            return quantity;
         }
 
-        int modelRow =
-                table.convertRowIndexToModel(selectedRow);
-
-        List<ExpirationResult> results =
-                viewModel.getResults();
-
-        if (modelRow < 0 || modelRow >= results.size()) {
-            return;
-        }
-
-        PantryItem item =
-                results.get(modelRow).getItem();
-
-        if (item.getExpirationDate() != null) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "This ingredient already has "
-                            + "an entered expiration date.");
-            return;
-        }
-
-        JComboBox<StorageCondition> conditionBox =
-                new JComboBox<>(StorageCondition.values());
-
-        if (item.getStorageCondition() != null) {
-            conditionBox.setSelectedItem(
-                    item.getStorageCondition());
-        }
-
-        JLabel dateLabel = new JLabel("Reference Date:");
-
-        JTextField dateField = new JTextField(12);
-
-        JLabel formatLabel =
-                new JLabel("Format: yyyy-MM-dd");
-
-        // Update the date label and existing value when
-        // the user changes refrigeration/freezing.
-        Runnable updateDateField = () -> {
-
-            StorageCondition condition =
-                    (StorageCondition)
-                            conditionBox.getSelectedItem();
-
-            Optional<ShelfLifeEstimate.DateBasis> basis =
-                    controller.getDateBasis(
-                            item.getId(), condition);
-
-            if (!basis.isPresent()) {
-                dateLabel.setText("No estimate available:");
-                dateField.setText("");
-                dateField.setEnabled(false);
-                return;
-            }
-
-            dateField.setEnabled(true);
-
-            LocalDate existingDate;
-
-            if (basis.get()
-                    == ShelfLifeEstimate.DateBasis.PURCHASE_DATE) {
-
-                dateLabel.setText("Purchase Date:");
-                existingDate = item.getPurchaseDate();
-
-            } else {
-
-                dateLabel.setText("Storage Start Date:");
-                existingDate = item.getStorageStartDate();
-            }
-
-            dateField.setText(
-                    existingDate == null
-                            ? ""
-                            : existingDate.toString());
-        };
-
-        conditionBox.addActionListener(
-                e -> updateDateField.run());
-
-        updateDateField.run();
-
-        JPanel panel = new JPanel(
-                new GridLayout(4, 2, 8, 8));
-
-        panel.add(new JLabel("Ingredient:"));
-        panel.add(new JLabel(item.getName()));
-
-        panel.add(new JLabel("Storage Condition:"));
-        panel.add(conditionBox);
-
-        panel.add(dateLabel);
-        panel.add(dateField);
-
-        panel.add(new JLabel("Date Format:"));
-        panel.add(formatLabel);
-
-        while (true) {
-            int option = JOptionPane.showConfirmDialog(
-                    this,
-                    panel,
-                    "Set Storage Information",
-                    JOptionPane.OK_CANCEL_OPTION,
-                    JOptionPane.PLAIN_MESSAGE
-            );
-
-            if (option != JOptionPane.OK_OPTION) {
-                return;
-            }
-
-            StorageCondition condition =
-                    (StorageCondition)
-                            conditionBox.getSelectedItem();
-
-            Optional<ShelfLifeEstimate.DateBasis> basis =
-                    controller.getDateBasis(
-                            item.getId(), condition);
-
-            if (!basis.isPresent()) {
-                JOptionPane.showMessageDialog(
-                        this,
-                        "FoodKeeper has no numeric estimate "
-                                + "for this storage condition.");
-                continue;
-            }
-
-            try {
-                String dateText =
-                        dateField.getText().trim();
-
-                if (dateText.isEmpty()) {
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "Please enter the required date.");
-                    continue;
-                }
-
-                LocalDate referenceDate =
-                        LocalDate.parse(dateText);
-
-                if (referenceDate.isAfter(LocalDate.now())) {
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "The date cannot be in the future.");
-                    continue;
-                }
-
-                controller.updateStorageInfo(
-                        item.getId(),
-                        condition,
-                        referenceDate,
-                        basis.get()
-                );
-
-                return;
-
-            } catch (DateTimeParseException exception) {
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Invalid date. Use yyyy-MM-dd.",
-                        "Invalid Date",
-                        JOptionPane.ERROR_MESSAGE
-                );
-            }
-        }
+        return quantity + unit;
     }
 
     private void refreshTable() {
@@ -324,8 +191,7 @@ public class TrackExpirationView extends JPanel {
 
             tableModel.addRow(new Object[]{
                     item.getName(),
-                    item.getQuantity(),
-                    item.getUnit(),
+                    formatQuantity(item),
                     dateText,
                     status
             });
