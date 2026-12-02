@@ -141,6 +141,21 @@ public class TrackExpirationView extends JPanel {
         controller.checkExpiration();
     }
 
+    private String formatQuantity(PantryItem item) {
+
+        String quantity = item.getQuantity()
+                .stripTrailingZeros()
+                .toPlainString();
+
+        String unit = item.getUnit();
+
+        if ("pcs".equalsIgnoreCase(unit)) {
+            return quantity;
+        }
+
+        return quantity + unit;
+    }
+
     private void refreshTable() {
 
         tableModel.setRowCount(0);
@@ -176,7 +191,7 @@ public class TrackExpirationView extends JPanel {
 
             tableModel.addRow(new Object[]{
                     item.getName(),
-                    item.getQuantity(),
+                    formatQuantity(item),
                     dateText,
                     status
             });
