@@ -18,4 +18,6 @@ public interface TrackExpirationInputBoundary {
             LocalDate referenceDate,
             ShelfLifeEstimate.DateBasis dateBasis
     );
+
+    void updateExpirationDate(String itemId, LocalDate expirationDate);
 }

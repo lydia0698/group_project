@@ -124,6 +124,65 @@ public class TrackExpirationInteractor
         checkExpiration();
     }
 
+
+    @Override
+    public void updateExpirationDate(
+            String itemId,
+            LocalDate expirationDate) {
+
+        PantryItem item = repository.findById(itemId);
+
+        if (item == null) {
+            presenter.presentError("Ingredient not found.");
+            return;
+        }
+
+        if (expirationDate == null) {
+            presenter.presentError(
+                    "Please enter an expiration date.");
+            return;
+        }
+
+        // Only allow manual entry when the date is unknown.
+        if (item.getExpirationDate() != null) {
+            presenter.presentError(
+                    "This ingredient already has an expiration date.");
+            return;
+        }
+
+        // Do not override a date that FoodKeeper can estimate.
+        if (item.getStorageCondition() != null) {
+            Optional<ShelfLifeEstimate> estimate =
+                    shelfLifeDataAccess.getShelfLifeEstimate(
+                            item.getName(),
+                            item.getStorageCondition()
+                    );
+
+            if (estimate.isPresent()) {
+                ShelfLifeEstimate shelfLife = estimate.get();
+
+                LocalDate referenceDate =
+                        shelfLife.getDateBasis()
+                                == ShelfLifeEstimate.DateBasis.PURCHASE_DATE
+                                ? item.getPurchaseDate()
+                                : item.getStorageStartDate();
+
+                if (referenceDate != null) {
+                    presenter.presentError(
+                            "FoodKeeper already provides an estimate "
+                                    + "for this ingredient.");
+                    return;
+                }
+            }
+        }
+
+        item.setExpirationDate(expirationDate);
+        repository.save(item);
+
+        // Immediately recalculate status and refresh UC4.
+        checkExpiration();
+    }
+
     @Override
     public void checkExpiration() {
 

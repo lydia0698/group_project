@@ -9,8 +9,6 @@ import use_case.track_expiration.ShelfLifeEstimate;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Optional;
 import java.util.OptionalInt;
 
@@ -22,13 +20,14 @@ public class FoodKeeperDataAccessObject
     public FoodKeeperDataAccessObject() {
 
         // Keep the file-loading method that worked for you.
-        try (InputStream input = Files.newInputStream(
-                Path.of("resources", "foodkeeper.json"))) {
+        try (InputStream input = FoodKeeperDataAccessObject.class
+                .getResourceAsStream("/foodkeeper.json")) {
 
             String json = new String(
                     input.readAllBytes(),
                     StandardCharsets.UTF_8
             );
+            System.out.println("FoodKeeper JSON loaded successfully!");
 
             JSONObject root = new JSONObject(json);
             JSONArray sheets = root.getJSONArray("sheets");

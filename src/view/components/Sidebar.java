@@ -59,8 +59,7 @@ public final class Sidebar extends JPanel {
             boolean selected = id.equals(pageId);
             button.setBackground(selected ? UITheme.SELECTED_BG : UITheme.SIDEBAR_BG);
             button.setForeground(UITheme.TEXT_PRIMARY);
-            button.putClientProperty("FlatLaf.style",
-                    "arc: 12; borderWidth: 0; focusWidth: 0");
+            button.putClientProperty("JButton.buttonType", "roundRect");
         });
     }
 

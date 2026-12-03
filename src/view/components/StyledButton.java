@@ -36,8 +36,7 @@ public class StyledButton extends JButton {
                 Math.max(110, getPreferredSize().width + 24),
                 UITheme.INPUT_HEIGHT));
         setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 16));
-        putClientProperty("FlatLaf.style",
-                "arc: " + UITheme.BUTTON_RADIUS + "; focusWidth: 0");
+        putClientProperty("JButton.buttonType", "roundRect");
         applyVariant(variant);
     }
 
