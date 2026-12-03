@@ -9,6 +9,8 @@ import use_case.track_expiration.ShelfLifeEstimate;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Optional;
 import java.util.OptionalInt;
 
@@ -19,16 +21,12 @@ public class FoodKeeperDataAccessObject
 
     public FoodKeeperDataAccessObject() {
 
-        // Keep the file-loading method that worked for you.
-        try (InputStream input = FoodKeeperDataAccessObject.class
-                .getResourceAsStream("/foodkeeper.json")) {
+        try (InputStream input = openFoodKeeperData()) {
 
             String json = new String(
                     input.readAllBytes(),
                     StandardCharsets.UTF_8
             );
-            System.out.println("FoodKeeper JSON loaded successfully!");
-
             JSONObject root = new JSONObject(json);
             JSONArray sheets = root.getJSONArray("sheets");
 
@@ -54,6 +52,28 @@ public class FoodKeeperDataAccessObject
             throw new IllegalStateException(
                     "Failed to read FoodKeeper JSON", e);
         }
+    }
+
+    private static InputStream openFoodKeeperData()
+            throws IOException {
+        InputStream classpathInput = FoodKeeperDataAccessObject.class
+                .getResourceAsStream("/foodkeeper.json");
+
+        if (classpathInput != null) {
+            return classpathInput;
+        }
+
+        // Plain IntelliJ projects do not always copy resources onto the
+        // runtime classpath. Fall back to the repository resource while
+        // keeping classpath loading as the preferred packaged-app behavior.
+        Path projectResource = Path.of("resources", "foodkeeper.json");
+        if (Files.isRegularFile(projectResource)) {
+            return Files.newInputStream(projectResource);
+        }
+
+        throw new IOException(
+                "FoodKeeper resource not found on the classpath or at "
+                        + projectResource.toAbsolutePath());
     }
 
     // New method: returns days AND date basis.

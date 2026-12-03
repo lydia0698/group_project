@@ -1,6 +1,6 @@
 package app;
 
-import data_access.InMemoryPantryRepository;
+import data_access.JsonPantryRepository;
 import data_access.TheMealDbGateway;
 import data_access.FoodKeeperDataAccessObject;
 import use_case.track_expiration.ShelfLifeDataAccessInterface;
@@ -42,7 +42,7 @@ public class AppBuilder {
     public static MainFrame build() {
 
         // Shared pantry repository
-        PantryRepository repository = new InMemoryPantryRepository();
+        PantryRepository repository = new JsonPantryRepository();
 
         // UC1: Manage Pantry
         ManagePantryViewModel pantryViewModel =
