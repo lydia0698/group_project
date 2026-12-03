@@ -248,7 +248,9 @@ The system then compares these dates with the current date and displays ingredie
 ### Notes
 - The application uses TheMealDB API to retrieve recipes, so an internet connection is required for recipe-related features.
 - FoodKeeper data is stored locally in `resources/foodkeeper.json`.
-- Pantry inventory is stored in memory and will reset when the application is restarted.
+- Pantry inventory is stored locally in
+  `~/.smart-kitchen-assistant/pantry.json` and is restored when the application
+  is restarted. Each computer user has a separate local pantry file.
 
 ---
 
