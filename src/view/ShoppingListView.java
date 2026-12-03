@@ -5,6 +5,11 @@ import interface_adapter.generate_shopping_list.GenerateShoppingListController;
 import interface_adapter.generate_shopping_list.GenerateShoppingListViewModel;
 import interface_adapter.search_shopping_recipes.SearchShoppingRecipesController;
 import interface_adapter.search_shopping_recipes.SearchShoppingRecipesViewModel;
+import view.components.AppIcon;
+import view.components.PageHeader;
+import view.components.RoundedPanel;
+import view.components.StyledButton;
+import view.theme.UITheme;
 
 import javax.swing.*;
 import java.awt.*;
@@ -15,15 +20,38 @@ public class ShoppingListView extends JPanel {
     private final GenerateShoppingListViewModel viewModel;
     private final SearchShoppingRecipesViewModel searchViewModel;
 
-    private final JTextField queryField;
-    private final JButton searchButton;
-    private final JComboBox<RecipeOption> recipeBox;
-    private final JButton generateButton;
+    private final JTextField queryField = new JTextField();
 
-    private final DefaultListModel<String> listModel;
-    private final JLabel resultLabel;
-    private final JLabel searchStatusLabel;
-    private final JTextArea statusArea;
+    private final JButton searchButton = new StyledButton(
+            "Search Recipes",
+            new AppIcon(AppIcon.Type.SEARCH, 18, Color.WHITE),
+            StyledButton.Variant.PRIMARY);
+
+    private final JComboBox<RecipeOption> recipeBox =
+            new JComboBox<>();
+
+    private final JButton generateButton = new StyledButton(
+            "Generate Shopping List",
+            new AppIcon(
+                    AppIcon.Type.SHOPPING_CART, 18, Color.WHITE),
+            StyledButton.Variant.PRIMARY);
+
+    private final DefaultListModel<String> listModel =
+            new DefaultListModel<>();
+
+    private final JLabel resultLabel =
+            new JLabel("Shopping list");
+
+    private final JLabel searchStatusLabel = new JLabel();
+    private final JTextArea statusArea = new JTextArea(2, 30);
+    private final JLabel itemCountLabel = new JLabel("0 items");
+
+    private final CardLayout resultLayout = new CardLayout();
+    private final JPanel resultContent =
+            new JPanel(resultLayout);
+
+    private final JLabel emptyTitle = new JLabel();
+    private final JLabel emptyDescription = new JLabel();
 
     public ShoppingListView(
             GenerateShoppingListController controller,
@@ -34,84 +62,31 @@ public class ShoppingListView extends JPanel {
         this.viewModel = viewModel;
         this.searchViewModel = searchViewModel;
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(
-                BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setLayout(
+                new BorderLayout(0, UITheme.COMPONENT_GAP));
 
-        JLabel title = new JLabel("Shopping List");
-        title.setFont(new Font("Arial", Font.BOLD, 22));
+        setBackground(UITheme.PAGE_BG);
 
-        queryField = new JTextField(30);
-        searchButton = new JButton("Search Recipes");
+        setBorder(BorderFactory.createEmptyBorder(
+                UITheme.PAGE_PADDING,
+                UITheme.PAGE_PADDING,
+                UITheme.PAGE_PADDING,
+                UITheme.PAGE_PADDING));
 
-        JPanel searchPanel =
-                new JPanel(new BorderLayout(10, 0));
+        JPanel top = new JPanel(
+                new BorderLayout(0, UITheme.COMPONENT_GAP));
+        top.setOpaque(false);
 
-        searchPanel.add(
-                new JLabel("Recipe name"), BorderLayout.WEST);
-        searchPanel.add(queryField, BorderLayout.CENTER);
-        searchPanel.add(searchButton, BorderLayout.EAST);
+        top.add(
+                new PageHeader(
+                        "Shopping List",
+                        "Find a recipe and see what you need to buy."),
+                BorderLayout.NORTH);
 
-        searchStatusLabel = new JLabel();
-        recipeBox = new JComboBox<>();
-        generateButton =
-                new JButton("Generate Shopping List");
+        top.add(createSearchCard(), BorderLayout.CENTER);
 
-        JPanel selectionPanel =
-                new JPanel(new BorderLayout(10, 0));
-
-        selectionPanel.add(
-                new JLabel("Recipe"), BorderLayout.WEST);
-        selectionPanel.add(recipeBox, BorderLayout.CENTER);
-        selectionPanel.add(generateButton, BorderLayout.EAST);
-
-        JPanel searchControls =
-                new JPanel(new BorderLayout(0, 6));
-
-        searchControls.add(searchPanel, BorderLayout.NORTH);
-        searchControls.add(
-                searchStatusLabel, BorderLayout.CENTER);
-        searchControls.add(
-                selectionPanel, BorderLayout.SOUTH);
-
-        JPanel headerPanel =
-                new JPanel(new BorderLayout(0, 15));
-
-        headerPanel.add(title, BorderLayout.NORTH);
-        headerPanel.add(searchControls, BorderLayout.CENTER);
-        add(headerPanel, BorderLayout.NORTH);
-
-        listModel = new DefaultListModel<>();
-        JList<String> ingredientList = new JList<>(listModel);
-        resultLabel = new JLabel("Shopping list");
-
-        JPanel resultPanel =
-                new JPanel(new BorderLayout(0, 8));
-
-        resultPanel.add(resultLabel, BorderLayout.NORTH);
-        resultPanel.add(
-                new JScrollPane(ingredientList),
-                BorderLayout.CENTER);
-
-        add(resultPanel, BorderLayout.CENTER);
-
-        statusArea = new JTextArea(3, 40);
-        statusArea.setEditable(false);
-        statusArea.setLineWrap(true);
-        statusArea.setWrapStyleWord(true);
-        statusArea.setOpaque(false);
-        statusArea.setFont(
-                UIManager.getFont("Label.font"));
-
-        JScrollPane statusPane =
-                new JScrollPane(statusArea);
-
-        statusPane.setBorder(
-                BorderFactory.createEmptyBorder());
-        statusPane.setOpaque(false);
-        statusPane.getViewport().setOpaque(false);
-
-        add(statusPane, BorderLayout.SOUTH);
+        add(top, BorderLayout.NORTH);
+        add(createResultsCard(), BorderLayout.CENTER);
 
         recipeBox.addActionListener(event -> {
             viewModel.setResult("", List.of(), "");
@@ -150,8 +125,177 @@ public class ShoppingListView extends JPanel {
         refreshFromViewModel();
     }
 
+    private RoundedPanel createSearchCard() {
+        RoundedPanel card = new RoundedPanel();
+        card.setLayout(new BorderLayout(0, 12));
+
+        card.setBorder(BorderFactory.createEmptyBorder(
+                18, 20, 18, 20));
+
+        JLabel heading = new JLabel("Choose a recipe");
+        heading.setFont(UITheme.SECTION_FONT);
+        heading.setForeground(UITheme.TEXT_PRIMARY);
+        card.add(heading, BorderLayout.NORTH);
+
+        queryField.setFont(UITheme.BODY_FONT);
+        queryField.putClientProperty(
+                "JTextField.placeholderText",
+                "e.g. chicken, pasta, soup");
+
+        queryField.setPreferredSize(
+                new Dimension(180, UITheme.INPUT_HEIGHT));
+
+        recipeBox.setFont(UITheme.BODY_FONT);
+        recipeBox.setPreferredSize(
+                new Dimension(180, UITheme.INPUT_HEIGHT));
+        recipeBox.setMaximumRowCount(8);
+
+        JPanel rows = new JPanel(
+                new GridLayout(2, 1, 0, 12));
+        rows.setOpaque(false);
+
+        rows.add(createControlRow(
+                "Recipe name", queryField, searchButton));
+
+        rows.add(createControlRow(
+                "Select recipe", recipeBox, generateButton));
+
+        card.add(rows, BorderLayout.CENTER);
+
+        searchStatusLabel.setFont(UITheme.SMALL_FONT);
+        card.add(searchStatusLabel, BorderLayout.SOUTH);
+
+        return card;
+    }
+
+    private JPanel createControlRow(
+            String text,
+            JComponent field,
+            JButton button) {
+
+        JPanel row = new JPanel(new BorderLayout(12, 0));
+        row.setOpaque(false);
+
+        JLabel caption = new JLabel(text);
+        caption.setFont(
+                UITheme.SMALL_FONT.deriveFont(Font.BOLD));
+        caption.setForeground(UITheme.TEXT_PRIMARY);
+
+        caption.setPreferredSize(
+                new Dimension(100, UITheme.INPUT_HEIGHT));
+
+        row.add(caption, BorderLayout.WEST);
+        row.add(field, BorderLayout.CENTER);
+        row.add(button, BorderLayout.EAST);
+
+        return row;
+    }
+
+    private RoundedPanel createResultsCard() {
+        RoundedPanel card = new RoundedPanel();
+        card.setLayout(new BorderLayout(0, 14));
+
+        card.setBorder(BorderFactory.createEmptyBorder(
+                20, 20, 16, 20));
+
+        JPanel heading = new JPanel(new BorderLayout(12, 0));
+        heading.setOpaque(false);
+
+        resultLabel.setFont(UITheme.SECTION_FONT);
+        resultLabel.setForeground(UITheme.TEXT_PRIMARY);
+        heading.add(resultLabel, BorderLayout.CENTER);
+
+        itemCountLabel.setFont(UITheme.SMALL_FONT);
+        itemCountLabel.setForeground(UITheme.TEXT_PRIMARY);
+        itemCountLabel.setOpaque(true);
+        itemCountLabel.setBackground(UITheme.SELECTED_BG);
+
+        itemCountLabel.setBorder(
+                BorderFactory.createEmptyBorder(5, 10, 5, 10));
+
+        heading.add(itemCountLabel, BorderLayout.EAST);
+        card.add(heading, BorderLayout.NORTH);
+
+        JList<String> ingredientList =
+                new JList<>(listModel);
+
+        ingredientList.setBackground(UITheme.CARD_BG);
+        ingredientList.setSelectionMode(
+                ListSelectionModel.SINGLE_SELECTION);
+        ingredientList.setFixedCellHeight(
+                UITheme.TABLE_ROW_HEIGHT);
+        ingredientList.setCellRenderer(
+                new IngredientRowRenderer());
+
+        JScrollPane scroll = new JScrollPane(ingredientList);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(UITheme.CARD_BG);
+
+        scroll.setHorizontalScrollBarPolicy(
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+
+        JPanel empty = new JPanel(new GridBagLayout());
+        empty.setOpaque(false);
+
+        JPanel emptyBody = new JPanel();
+        emptyBody.setOpaque(false);
+        emptyBody.setLayout(
+                new BoxLayout(emptyBody, BoxLayout.Y_AXIS));
+
+        JLabel icon = new JLabel(new AppIcon(
+                AppIcon.Type.SHOPPING_CART,
+                44,
+                UITheme.PRIMARY));
+
+        icon.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        emptyTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        emptyTitle.setFont(UITheme.SECTION_FONT);
+        emptyTitle.setForeground(UITheme.TEXT_PRIMARY);
+
+        emptyDescription.setAlignmentX(
+                Component.CENTER_ALIGNMENT);
+        emptyDescription.setFont(UITheme.SMALL_FONT);
+        emptyDescription.setForeground(
+                UITheme.TEXT_SECONDARY);
+
+        emptyBody.add(icon);
+        emptyBody.add(Box.createVerticalStrut(14));
+        emptyBody.add(emptyTitle);
+        emptyBody.add(Box.createVerticalStrut(8));
+        emptyBody.add(emptyDescription);
+
+        empty.add(emptyBody);
+
+        resultContent.setOpaque(false);
+        resultContent.add(scroll, "items");
+        resultContent.add(empty, "empty");
+
+        card.add(resultContent, BorderLayout.CENTER);
+
+        statusArea.setEditable(false);
+        statusArea.setLineWrap(true);
+        statusArea.setWrapStyleWord(true);
+        statusArea.setOpaque(false);
+        statusArea.setFont(UITheme.SMALL_FONT);
+
+        statusArea.setBorder(
+                BorderFactory.createEmptyBorder(8, 0, 0, 0));
+
+        JScrollPane statusPane = new JScrollPane(statusArea);
+        statusPane.setBorder(
+                BorderFactory.createEmptyBorder());
+        statusPane.setOpaque(false);
+        statusPane.getViewport().setOpaque(false);
+
+        card.add(statusPane, BorderLayout.SOUTH);
+
+        return card;
+    }
+
     public boolean selectRecipe(
-            String recipeId, String recipeName) {
+            String recipeId,
+            String recipeName) {
 
         if (!SwingUtilities.isEventDispatchThread()) {
             throw new IllegalStateException(
@@ -204,11 +348,21 @@ public class ShoppingListView extends JPanel {
         queryField.setEnabled(!busy);
         searchButton.setEnabled(!busy);
 
+        searchButton.setText(
+                searchViewModel.isLoading()
+                        ? "Searching..."
+                        : "Search Recipes");
+
         recipeBox.setEnabled(
                 !busy && recipeBox.getItemCount() > 0);
 
         generateButton.setEnabled(
                 !busy && recipeBox.getSelectedItem() != null);
+
+        generateButton.setText(
+                viewModel.isLoading()
+                        ? "Generating..."
+                        : "Generate Shopping List");
     }
 
     private void refreshFromSearchViewModel() {
@@ -224,19 +378,17 @@ public class ShoppingListView extends JPanel {
 
         recipeBox.setSelectedIndex(-1);
 
-        if (searchViewModel.getErrorMessage().isEmpty()) {
-            searchStatusLabel.setForeground(
-                    UIManager.getColor("Label.foreground"));
+        searchStatusLabel.setForeground(
+                searchViewModel.getErrorMessage().isEmpty()
+                        ? UITheme.TEXT_SECONDARY
+                        : UITheme.ERROR);
 
-            searchStatusLabel.setText(
-                    searchViewModel.getMessage());
-        } else {
-            searchStatusLabel.setForeground(Color.RED);
+        searchStatusLabel.setText(
+                searchViewModel.getErrorMessage().isEmpty()
+                        ? searchViewModel.getMessage()
+                        : searchViewModel.getErrorMessage());
 
-            searchStatusLabel.setText(
-                    searchViewModel.getErrorMessage());
-        }
-
+        refreshResultState();
         refreshControls();
     }
 
@@ -248,24 +400,116 @@ public class ShoppingListView extends JPanel {
             listModel.addElement(ingredient);
         }
 
-        String recipeName = viewModel.getRecipeName();
+        String name = viewModel.getRecipeName();
 
         resultLabel.setText(
-                recipeName.isEmpty()
+                name.isEmpty()
                         ? "Shopping list"
-                        : "Shopping list for " + recipeName);
+                        : "Shopping list for " + name);
 
-        if (viewModel.getErrorMessage().isEmpty()) {
-            statusArea.setForeground(
-                    UIManager.getColor("Label.foreground"));
+        resultLabel.setToolTipText(
+                name.isEmpty() ? null : name);
 
-            statusArea.setText(viewModel.getMessage());
-        } else {
-            statusArea.setForeground(Color.RED);
-            statusArea.setText(viewModel.getErrorMessage());
+        statusArea.setForeground(
+                viewModel.getErrorMessage().isEmpty()
+                        ? UITheme.TEXT_SECONDARY
+                        : UITheme.ERROR);
+
+        statusArea.setText(
+                viewModel.getErrorMessage().isEmpty()
+                        ? viewModel.getMessage()
+                        : viewModel.getErrorMessage());
+
+        refreshResultState();
+        refreshControls();
+    }
+
+    private void refreshResultState() {
+        int count = listModel.size();
+
+        itemCountLabel.setText(
+                count == 1 ? "1 item" : count + " items");
+
+        if (count > 0) {
+            resultLayout.show(resultContent, "items");
+            return;
         }
 
-        refreshControls();
+        if (viewModel.isLoading()) {
+            emptyTitle.setText("Checking your pantry");
+            emptyDescription.setText(
+                    "Your shopping list is being prepared.");
+
+        } else if (searchViewModel.isLoading()) {
+            emptyTitle.setText("Searching recipes");
+            emptyDescription.setText(
+                    "Your results will appear in the recipe selector above.");
+
+        } else if (!viewModel.getErrorMessage().isEmpty()) {
+            emptyTitle.setText("Let's try that again");
+            emptyDescription.setText(
+                    "Check the message below and generate a new list.");
+
+        } else if (!viewModel.getRecipeName().isEmpty()) {
+            emptyTitle.setText("You're ready to cook");
+            emptyDescription.setText(
+                    "Your pantry has all the required quantities.");
+
+        } else {
+            emptyTitle.setText("Plan your next shopping trip");
+            emptyDescription.setText(
+                    "Find a recipe, select it, and generate your shopping list.");
+        }
+
+        resultLayout.show(resultContent, "empty");
+    }
+
+    private static class IngredientRowRenderer extends JPanel
+            implements ListCellRenderer<String> {
+
+        private final JLabel text = new JLabel();
+
+        private IngredientRowRenderer() {
+            setLayout(new BorderLayout(14, 0));
+
+            setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(
+                            0, 0, 1, 0, UITheme.BORDER),
+                    BorderFactory.createEmptyBorder(
+                            8, 12, 8, 12)));
+
+            add(
+                    new JLabel(new AppIcon(
+                            AppIcon.Type.PACKAGE,
+                            22,
+                            UITheme.PRIMARY)),
+                    BorderLayout.WEST);
+
+            text.setFont(UITheme.BODY_FONT);
+            text.setForeground(UITheme.TEXT_PRIMARY);
+
+            add(text, BorderLayout.CENTER);
+        }
+
+        @Override
+        public Component getListCellRendererComponent(
+                JList<? extends String> list,
+                String value,
+                int index,
+                boolean selected,
+                boolean focused) {
+
+            setBackground(
+                    selected
+                            ? UITheme.SELECTED_BG
+                            : UITheme.CARD_BG);
+
+            text.setText(value);
+            text.setToolTipText(value);
+            setToolTipText(value);
+
+            return this;
+        }
     }
 
     private static class RecipeOption {
