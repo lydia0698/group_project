@@ -1,51 +1,120 @@
 package view;
 
 import entity.RecipeSummary;
+import view.components.RoundedPanel;
+import view.theme.UITheme;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.geom.RoundRectangle2D;
 
-public class RecipeCard extends JPanel {
+public class RecipeCard extends RoundedPanel {
 
     public RecipeCard(RecipeSummary recipe, Runnable onSelect) {
 
+        super(20, UITheme.CARD_BG);
+
         setLayout(new BorderLayout(0, 12));
-        setBackground(Color.WHITE);
+        setBorder(BorderFactory.createEmptyBorder(
+                10, 10, 14, 10));
+        setPreferredSize(new Dimension(260, 290));
 
-        setBorder(BorderFactory.createCompoundBorder(
-                new com.formdev.flatlaf.ui.FlatLineBorder(
-                        new Insets(0, 0, 0, 0),
-                        new Color(0xDCE5DB), 1, 20),
-                BorderFactory.createEmptyBorder(
-                        12, 12, 12, 12)));
-
-        setPreferredSize(new Dimension(240, 270));
-
-        JLabel imageLabel = new JLabel();
-        imageLabel.setPreferredSize(new Dimension(210, 150));
+        JLabel imageLabel = new CoverImageLabel();
+        imageLabel.setPreferredSize(new Dimension(240, 180));
         imageLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        imageLabel.setOpaque(true);
-        imageLabel.setBackground(new Color(0xEDF1E9));
-        imageLabel.setForeground(new Color(0x65766A));
+        imageLabel.setForeground(UITheme.TEXT_SECONDARY);
+        imageLabel.setFont(UITheme.SMALL_FONT);
 
         RecipeImageLoader.loadImage(
-                recipe.getImageUrl(), imageLabel, 210, 150);
+                recipe.getImageUrl(), imageLabel, 0, 0);
 
-        JLabel nameLabel = new JLabel(recipe.getName());
-        nameLabel.setFont(new Font("Arial", Font.BOLD, 14));
-        nameLabel.setForeground(new Color(0x244B3B));
+        JTextArea nameLabel = new JTextArea(recipe.getName());
+
+        nameLabel.setFont(UITheme.BUTTON_FONT);
+        nameLabel.setForeground(UITheme.TEXT_PRIMARY);
+        nameLabel.setEditable(false);
+        nameLabel.setFocusable(false);
+        nameLabel.setLineWrap(true);
+        nameLabel.setWrapStyleWord(true);
+        nameLabel.setOpaque(false);
+        nameLabel.setRows(2);
         nameLabel.setToolTipText(recipe.getName());
 
-        JButton viewButton = new JButton("View Recipe");
-        viewButton.setBackground(new Color(0xEDF1E9));
-        viewButton.setForeground(new Color(0x244B3B));
-        viewButton.setFont(new Font("Arial", Font.BOLD, 13));
-        viewButton.setPreferredSize(new Dimension(200, 36));
+        JButton viewButton = new JButton("View Recipe  \u2192");
 
-        viewButton.addActionListener(event -> onSelect.run());
+        viewButton.setFont(UITheme.BUTTON_FONT);
+        viewButton.setForeground(UITheme.PRIMARY);
+        viewButton.setBackground(UITheme.SIDEBAR_BG);
+        viewButton.setPreferredSize(new Dimension(200, 38));
+        viewButton.setFocusPainted(false);
+        viewButton.setBorderPainted(false);
+
+        viewButton.setCursor(Cursor.getPredefinedCursor(
+                Cursor.HAND_CURSOR));
+
+        viewButton.putClientProperty(
+                "JButton.buttonType", "roundRect");
+
+        viewButton.addActionListener(e -> onSelect.run());
 
         add(imageLabel, BorderLayout.NORTH);
         add(nameLabel, BorderLayout.CENTER);
         add(viewButton, BorderLayout.SOUTH);
+    }
+
+    private static class CoverImageLabel extends JLabel {
+
+        @Override
+        protected void paintComponent(Graphics g) {
+
+            Graphics2D g2 = (Graphics2D) g.create();
+
+            try {
+                int w = getWidth();
+                int h = getHeight();
+
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+
+                g2.setRenderingHint(
+                        RenderingHints.KEY_INTERPOLATION,
+                        RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+
+                g2.clip(new RoundRectangle2D.Double(
+                        0, 0, w, h, 18, 18));
+
+                g2.setColor(UITheme.SIDEBAR_BG);
+                g2.fillRect(0, 0, w, h);
+
+                if (getIcon() instanceof ImageIcon icon
+                        && icon.getIconWidth() > 0
+                        && icon.getIconHeight() > 0) {
+
+                    double scale = Math.max(
+                            (double) w / icon.getIconWidth(),
+                            (double) h / icon.getIconHeight());
+
+                    int imageWidth = (int) Math.ceil(
+                            icon.getIconWidth() * scale);
+                    int imageHeight = (int) Math.ceil(
+                            icon.getIconHeight() * scale);
+
+                    g2.drawImage(
+                            icon.getImage(),
+                            (w - imageWidth) / 2,
+                            (h - imageHeight) / 2,
+                            imageWidth,
+                            imageHeight,
+                            this);
+
+                } else {
+                    super.paintComponent(g2);
+                }
+
+            } finally {
+                g2.dispose();
+            }
+        }
     }
 }

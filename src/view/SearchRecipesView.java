@@ -7,6 +7,9 @@ import interface_adapter.search_recipes.SearchRecipesController;
 import interface_adapter.search_recipes.SearchRecipesViewModel;
 
 import javax.swing.*;
+import view.components.IngredientEmojiMapper;
+import view.theme.UITheme;
+import view.components.RoundedPanel;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,8 +20,26 @@ public class SearchRecipesView extends JPanel {
     private final SearchRecipesController controller;
 
     private final JComboBox<String> ingredientBox;
+    private final JPanel ingredientChips =
+            new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
+    private final JLabel selectionLabel =
+            new JLabel("Choose an ingredient");
     private final JPanel recipeCardsPanel;
+
+    private final CardLayout contentLayout = new CardLayout();
+    private final JPanel mainContent =
+            new JPanel(contentLayout);
     private final JTextArea detailsArea;
+
+    private final JLabel detailTitle = new JLabel();
+    private final JLabel ingredientCount = new JLabel();
+
+    private final JPanel detailImageHost =
+            new JPanel(new BorderLayout());
+
+    private final JPanel ingredientRows = new JPanel();
+
+    private String displayedDetailId;
     private final JLabel statusLabel;
     private final JLabel resultsLabel;
 
@@ -77,7 +98,7 @@ public class SearchRecipesView extends JPanel {
         searchTitle.setForeground(new Color(0x244B3B));
 
         JLabel ingredientLabel = new JLabel(
-                "Select an available ingredient");
+                "Choose an ingredient to get started.");
         ingredientLabel.setFont(new Font("Arial", Font.PLAIN, 13));
         ingredientLabel.setForeground(new Color(0x65766A));
 
@@ -91,7 +112,18 @@ public class SearchRecipesView extends JPanel {
 
         JPanel searchRow = new JPanel(new BorderLayout(12, 0));
         searchRow.setOpaque(false);
-        searchRow.add(ingredientBox, BorderLayout.CENTER);
+        ingredientChips.setOpaque(false);
+
+        JScrollPane chipScroll = new JScrollPane(ingredientChips);
+        chipScroll.setBorder(BorderFactory.createEmptyBorder());
+        chipScroll.setVerticalScrollBarPolicy(
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
+        chipScroll.setHorizontalScrollBarPolicy(
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        chipScroll.getViewport().setBackground(UITheme.CARD_BG);
+        chipScroll.setPreferredSize(new Dimension(400, 60));
+
+        searchRow.add(chipScroll, BorderLayout.CENTER);
 
         JPanel buttons = new JPanel(
                 new FlowLayout(FlowLayout.RIGHT, 8, 0));
@@ -99,7 +131,15 @@ public class SearchRecipesView extends JPanel {
         buttons.add(refreshButton);
         buttons.add(searchButton);
 
-        searchRow.add(buttons, BorderLayout.EAST);
+        selectionLabel.setFont(UITheme.SMALL_FONT);
+        selectionLabel.setForeground(UITheme.TEXT_SECONDARY);
+
+        JPanel searchFooter = new JPanel(new BorderLayout());
+        searchFooter.setOpaque(false);
+        searchFooter.add(selectionLabel, BorderLayout.WEST);
+        searchFooter.add(buttons, BorderLayout.EAST);
+
+        searchRow.add(searchFooter, BorderLayout.SOUTH);
 
         JPanel controls = new JPanel(new BorderLayout(0, 15));
         controls.setBackground(Color.WHITE);
@@ -117,7 +157,7 @@ public class SearchRecipesView extends JPanel {
         header.add(titlePanel, BorderLayout.NORTH);
         header.add(controls, BorderLayout.CENTER);
 
-        add(header, BorderLayout.NORTH);
+
 
         // Recipe results
 
@@ -125,7 +165,7 @@ public class SearchRecipesView extends JPanel {
         resultsLabel.setFont(new Font("Arial", Font.BOLD, 20));
         resultsLabel.setForeground(new Color(0x244B3B));
 
-        recipeCardsPanel = new JPanel(new GridLayout(0, 2, 16, 16));
+        recipeCardsPanel = new JPanel(new GridLayout(0, 3, 16, 16));
         recipeCardsPanel.setBackground(new Color(0xF8F9F5));
 
         JPanel cardsWrapper = new JPanel(new BorderLayout());
@@ -145,40 +185,142 @@ public class SearchRecipesView extends JPanel {
 
         // Recipe details
 
-        JLabel detailsTitle = new JLabel("Recipe Details");
-        detailsTitle.setFont(new Font("Arial", Font.BOLD, 20));
-        detailsTitle.setForeground(new Color(0x244B3B));
+        // Recipe hero card
+
+        RoundedPanel hero = new RoundedPanel();
+        hero.setLayout(new BorderLayout(24, 0));
+        hero.setBorder(BorderFactory.createEmptyBorder(
+                18, 18, 18, 24));
+
+        detailImageHost.setOpaque(false);
+        detailImageHost.setPreferredSize(
+                new Dimension(180, 180));
+
+        hero.add(detailImageHost, BorderLayout.WEST);
+
+        JPanel heroText = new JPanel();
+        heroText.setOpaque(false);
+        heroText.setLayout(
+                new BoxLayout(heroText, BoxLayout.Y_AXIS));
+
+        JLabel eyebrow = new JLabel("RECIPE DETAILS");
+        eyebrow.setFont(UITheme.SMALL_FONT);
+        eyebrow.setForeground(UITheme.TEXT_SECONDARY);
+
+        detailTitle.setFont(UITheme.TITLE_FONT);
+        detailTitle.setForeground(UITheme.TEXT_PRIMARY);
+
+        ingredientCount.setFont(UITheme.BODY_FONT);
+        ingredientCount.setForeground(UITheme.TEXT_SECONDARY);
+
+        heroText.add(Box.createVerticalGlue());
+        heroText.add(eyebrow);
+        heroText.add(Box.createVerticalStrut(12));
+        heroText.add(detailTitle);
+        heroText.add(Box.createVerticalStrut(12));
+        heroText.add(ingredientCount);
+        heroText.add(Box.createVerticalGlue());
+
+        hero.add(heroText, BorderLayout.CENTER);
+
+        // Ingredients card
+
+        ingredientRows.setOpaque(false);
+        ingredientRows.setLayout(
+                new BoxLayout(ingredientRows, BoxLayout.Y_AXIS));
+
+        JScrollPane ingredientScroll =
+                new JScrollPane(ingredientRows);
+
+        ingredientScroll.setBorder(null);
+        ingredientScroll.getViewport()
+                .setBackground(UITheme.CARD_BG);
+
+        ingredientScroll.setHorizontalScrollBarPolicy(
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+
+        ingredientScroll.getVerticalScrollBar()
+                .setUnitIncrement(16);
+
+        RoundedPanel ingredientsCard =
+                createDetailCard("Ingredients");
+
+        ingredientsCard.add(
+                ingredientScroll, BorderLayout.CENTER);
+
+        // Instructions card
 
         detailsArea = new JTextArea();
         detailsArea.setEditable(false);
         detailsArea.setLineWrap(true);
         detailsArea.setWrapStyleWord(true);
-        detailsArea.setFont(new Font("Arial", Font.PLAIN, 14));
-        detailsArea.setForeground(new Color(0x244B3B));
-        detailsArea.setBackground(Color.WHITE);
-        detailsArea.setMargin(new Insets(15, 15, 15, 15));
+        detailsArea.setFont(UITheme.BODY_FONT);
+        detailsArea.setForeground(UITheme.TEXT_PRIMARY);
+        detailsArea.setBackground(UITheme.CARD_BG);
+        detailsArea.setMargin(new Insets(8, 4, 12, 8));
 
-        JScrollPane detailsPane = new JScrollPane(detailsArea);
-        detailsPane.setBorder(BorderFactory.createEmptyBorder());
+        JScrollPane detailsPane =
+                new JScrollPane(detailsArea);
 
-        JPanel detailsSection = new JPanel(new BorderLayout(0, 15));
+        detailsPane.setBorder(null);
+        detailsPane.getVerticalScrollBar()
+                .setUnitIncrement(16);
+
+        RoundedPanel instructionsCard =
+                createDetailCard("Cooking Instructions");
+
+        instructionsCard.add(
+                detailsPane, BorderLayout.CENTER);
+
+        JPanel detailColumns =
+                new JPanel(new GridLayout(1, 2, 16, 0));
+
+        detailColumns.setOpaque(false);
+        detailColumns.add(ingredientsCard);
+        detailColumns.add(instructionsCard);
+
+        JPanel detailsSection =
+                new JPanel(new BorderLayout(0, 16));
+
         detailsSection.setOpaque(false);
-        detailsSection.add(detailsTitle, BorderLayout.NORTH);
-        detailsSection.add(detailsPane, BorderLayout.CENTER);
-        detailsSection.setPreferredSize(new Dimension(300, 400));
+        detailsSection.add(hero, BorderLayout.NORTH);
+        detailsSection.add(detailColumns, BorderLayout.CENTER);
 
         // Main content
 
-        JSplitPane splitPane = new JSplitPane(
-                JSplitPane.HORIZONTAL_SPLIT,
-                resultsSection,
-                detailsSection);
+        JButton backButton = new JButton("← Back to Recipes");
+        backButton.setFont(UITheme.BUTTON_FONT);
+        backButton.setBackground(UITheme.SIDEBAR_BG);
+        backButton.setForeground(UITheme.TEXT_PRIMARY);
+        backButton.addActionListener(e ->
+                contentLayout.show(mainContent, "results"));
 
-        splitPane.setResizeWeight(0.65);
-        splitPane.setDividerSize(12);
-        splitPane.setBorder(BorderFactory.createEmptyBorder());
+        JPanel detailPage = new JPanel(new BorderLayout(0, 16));
+        detailPage.setOpaque(false);
+        backButton.setPreferredSize(new Dimension(180, 38));
+        backButton.putClientProperty(
+                "JButton.buttonType", "roundRect");
 
-        add(splitPane, BorderLayout.CENTER);
+        JPanel backBar = new JPanel(
+                new FlowLayout(FlowLayout.LEFT, 0, 0));
+        backBar.setOpaque(false);
+        backBar.add(backButton);
+
+        detailPage.add(backBar, BorderLayout.NORTH);
+        detailPage.add(detailsSection, BorderLayout.CENTER);
+
+        mainContent.setOpaque(false);
+        JPanel resultsPage = new JPanel(
+                new BorderLayout(0, 20));
+
+        resultsPage.setOpaque(false);
+        resultsPage.add(header, BorderLayout.NORTH);
+        resultsPage.add(resultsSection, BorderLayout.CENTER);
+
+        mainContent.add(resultsPage, "results");
+        mainContent.add(detailPage, "details");
+
+        add(mainContent, BorderLayout.CENTER);
 
         statusLabel = new JLabel(" ");
         add(statusLabel, BorderLayout.SOUTH);
@@ -188,14 +330,73 @@ public class SearchRecipesView extends JPanel {
         refreshButton.addActionListener(
                 event -> controller.loadPantryIngredients());
 
-        searchButton.addActionListener(event ->
-                controller.searchByIngredient(
-                        (String) ingredientBox.getSelectedItem()));
+        searchButton.addActionListener(event -> {
+            contentLayout.show(mainContent, "results");
+            controller.searchByIngredient(
+                    (String) ingredientBox.getSelectedItem());
+        });
 
         viewModel.addPropertyChangeListener(
                 event -> refreshFromViewModel());
 
         controller.loadPantryIngredients();
+    }
+
+    private void renderIngredientChips() {
+        ingredientChips.removeAll();
+
+        String selected =
+                (String) ingredientBox.getSelectedItem();
+
+        ButtonGroup group = new ButtonGroup();
+
+        for (String ingredient : viewModel.getPantryIngredients()) {
+            JToggleButton chip = new JToggleButton(
+                    IngredientEmojiMapper.emojiFor(ingredient)
+                    + "  " + ingredient);
+
+            chip.setFont(UITheme.BODY_FONT);
+            chip.setForeground(UITheme.TEXT_PRIMARY);
+            chip.setBackground(UITheme.PAGE_BG);
+            chip.setFocusPainted(false);
+            chip.setCursor(Cursor.getPredefinedCursor(
+                    Cursor.HAND_CURSOR));
+
+            chip.putClientProperty(
+                    "JButton.buttonType", "roundRect");
+
+            chip.setBorder(BorderFactory.createEmptyBorder(
+                    12, 18, 12, 18));
+
+            chip.setSelected(ingredient.equals(selected));
+
+            if (chip.isSelected()) {
+                chip.setBackground(UITheme.SELECTED_BG);
+            }
+
+            group.add(chip);
+
+            chip.addActionListener(e -> {
+                ingredientBox.setSelectedItem(ingredient);
+                renderIngredientChips();
+            });
+
+            ingredientChips.add(chip);
+        }
+
+        if (ingredientBox.getItemCount() == 0) {
+            JLabel empty = new JLabel(
+                    "Add ingredients to My Pantry first.");
+            empty.setForeground(UITheme.TEXT_SECONDARY);
+            ingredientChips.add(empty);
+        }
+
+        selectionLabel.setText(selected == null
+                ? "No ingredient selected"
+                : "Selected: " + selected);
+
+        ingredientChips.revalidate();
+        ingredientChips.repaint();
     }
 
     private void refreshFromViewModel() {
@@ -216,6 +417,8 @@ public class SearchRecipesView extends JPanel {
             ingredientBox.setSelectedItem(selectedIngredient);
         }
 
+        renderIngredientChips();
+
         // Rebuild cards only when results change
 
         List<RecipeSummary> recipes = viewModel.getRecipes();
@@ -231,7 +434,8 @@ public class SearchRecipesView extends JPanel {
                 RecipeCard card = new RecipeCard(
                         summary,
                         () -> {
-                            detailsArea.setText("");
+                            renderRecipeDetails(null);
+                            contentLayout.show(mainContent, "details");
                             controller.selectRecipe(summary.getId());
                         });
 
@@ -245,38 +449,142 @@ public class SearchRecipesView extends JPanel {
         resultsLabel.setText(
                 "Matching Recipes (" + recipes.size() + ")");
 
-        // Update selected recipe details
-
-        Recipe recipe = viewModel.getSelectedRecipe();
-
-        if (recipe == null) {
-
-            detailsArea.setText("");
-
-        } else {
-
-            StringBuilder details = new StringBuilder();
-
-            details.append(recipe.getName())
-                    .append("\n\nIngredients:\n");
-
-            for (RecipeIngredient ingredient : recipe.getIngredients()) {
-
-                details.append("- ")
-                        .append(ingredient.getName())
-                        .append(" — ")
-                        .append(ingredient.getRecipeAmount())
-                        .append("\n");
-            }
-
-            details.append("\nCooking Instructions:\n")
-                    .append(recipe.getInstructions());
-
-            detailsArea.setText(details.toString());
-            detailsArea.setCaretPosition(0);
-        }
+        renderRecipeDetails(viewModel.getSelectedRecipe());
 
         statusLabel.setForeground(Color.RED);
         statusLabel.setText(viewModel.getErrorMessage());
     }
+
+    private RoundedPanel createDetailCard(String title) {
+        RoundedPanel card = new RoundedPanel();
+
+        card.setLayout(new BorderLayout(0, 16));
+        card.setBorder(BorderFactory.createEmptyBorder(
+                20, 20, 20, 20));
+
+        JLabel heading = new JLabel(title);
+        heading.setFont(UITheme.SECTION_FONT);
+        heading.setForeground(UITheme.TEXT_PRIMARY);
+
+        card.add(heading, BorderLayout.NORTH);
+
+        return card;
+    }
+
+    private void renderRecipeDetails(Recipe recipe) {
+
+        if (recipe == null) {
+            displayedDetailId = null;
+            detailTitle.setText("Recipe Details");
+            ingredientCount.setText("");
+            detailsArea.setText("");
+            detailImageHost.removeAll();
+            ingredientRows.removeAll();
+
+            detailImageHost.revalidate();
+            detailImageHost.repaint();
+            ingredientRows.revalidate();
+            ingredientRows.repaint();
+            return;
+        }
+
+        if (recipe.getId().equals(displayedDetailId)) {
+            return;
+        }
+
+        displayedDetailId = recipe.getId();
+
+        detailTitle.setText(recipe.getName());
+        ingredientCount.setText(
+                recipe.getIngredients().size()
+                + " ingredients");
+
+        // Reuse the image from the matching search result.
+
+        detailImageHost.removeAll();
+
+        JLabel image = new JLabel();
+        image.setHorizontalAlignment(SwingConstants.CENTER);
+        image.setOpaque(true);
+        image.setBackground(UITheme.SIDEBAR_BG);
+        image.setForeground(UITheme.TEXT_SECONDARY);
+
+        String imageUrl = null;
+
+        for (RecipeSummary summary : displayedRecipes) {
+            if (summary.getId().equals(recipe.getId())) {
+                imageUrl = summary.getImageUrl();
+                break;
+            }
+        }
+
+        detailImageHost.add(image, BorderLayout.CENTER);
+
+        RecipeImageLoader.loadImage(
+                imageUrl, image, 180, 180);
+
+        // Ingredient list
+
+        ingredientRows.removeAll();
+
+        for (RecipeIngredient ingredient
+                : recipe.getIngredients()) {
+
+            JPanel row = new JPanel(new BorderLayout(12, 0));
+            row.setOpaque(false);
+
+            row.setBorder(BorderFactory.createEmptyBorder(
+                    10, 4, 10, 4));
+
+            row.setMaximumSize(
+                    new Dimension(Integer.MAX_VALUE, 48));
+
+            row.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            JLabel emoji = new JLabel(
+                    IngredientEmojiMapper.emojiFor(
+                            ingredient.getName()));
+
+            emoji.setFont(new Font(
+                    "Apple Color Emoji", Font.PLAIN, 22));
+
+            emoji.setPreferredSize(
+                    new Dimension(32, 28));
+
+            JLabel name = new JLabel(ingredient.getName());
+            name.setFont(UITheme.BODY_FONT);
+            name.setForeground(UITheme.TEXT_PRIMARY);
+            name.setToolTipText(ingredient.getName());
+
+            JLabel amount = new JLabel(
+                    ingredient.getRecipeAmount());
+
+            amount.setFont(UITheme.SMALL_FONT);
+            amount.setForeground(UITheme.TEXT_SECONDARY);
+
+            row.add(emoji, BorderLayout.WEST);
+            row.add(name, BorderLayout.CENTER);
+            row.add(amount, BorderLayout.EAST);
+
+            ingredientRows.add(row);
+
+            JSeparator separator = new JSeparator();
+            separator.setForeground(UITheme.BORDER);
+            separator.setMaximumSize(
+                    new Dimension(Integer.MAX_VALUE, 1));
+
+            ingredientRows.add(separator);
+        }
+
+        // Keep the original cooking instructions.
+
+        detailsArea.setText(recipe.getInstructions());
+        detailsArea.setCaretPosition(0);
+
+        detailImageHost.revalidate();
+        detailImageHost.repaint();
+        ingredientRows.revalidate();
+        ingredientRows.repaint();
+    }
+
 }
