@@ -158,7 +158,7 @@ public class ManagePantryView extends JPanel {
         constraints.insets = new Insets(0, 0, 0, 12);
 
         configureInput(nameField);
-        nameField.putClientProperty("JTextField.placeholderText", "e.g. Tomatoes");
+        nameField.putClientProperty("JTextField.placeholderText", "e.g. Egg");
         addFormField(fields, constraints, 0, "Ingredient Name", nameField);
 
         configureInput(quantityField);

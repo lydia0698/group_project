@@ -42,4 +42,11 @@ public class TrackExpirationController {
                 dateBasis
         );
     }
+
+    public void updateExpirationDate(
+            String itemId,
+            LocalDate expirationDate) {
+
+        interactor.updateExpirationDate(itemId, expirationDate);
+    }
 }
