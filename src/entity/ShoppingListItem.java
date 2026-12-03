@@ -4,12 +4,17 @@ import java.util.List;
 import java.util.Optional;
 
 public class ShoppingListItem {
+
     private final String name;
+    private final IngredientQuantity requiredQuantity;
+    private final IngredientQuantity availableQuantity;
     private final IngredientQuantity missingQuantity;
     private final List<String> recipeAmounts;
 
     private ShoppingListItem(
             String name,
+            IngredientQuantity requiredQuantity,
+            IngredientQuantity availableQuantity,
             IngredientQuantity missingQuantity,
             List<String> recipeAmounts) {
 
@@ -19,12 +24,83 @@ public class ShoppingListItem {
         }
 
         this.name = name.trim();
+        this.requiredQuantity = requiredQuantity;
+        this.availableQuantity = availableQuantity;
         this.missingQuantity = missingQuantity;
         this.recipeAmounts = List.copyOf(recipeAmounts);
     }
 
+    // 保留旧方法，供现有代码和测试使用。
     public static ShoppingListItem toBuy(
             String name,
+            IngredientQuantity missingQuantity) {
+
+        validateMissingQuantity(missingQuantity);
+
+        return new ShoppingListItem(
+                name,
+                null,
+                null,
+                missingQuantity,
+                List.of());
+    }
+
+    // 新方法：同时保存需要量、库存量和缺少量。
+    public static ShoppingListItem toBuy(
+            String name,
+            IngredientQuantity requiredQuantity,
+            IngredientQuantity availableQuantity,
+            IngredientQuantity missingQuantity) {
+
+        if (requiredQuantity == null
+                || availableQuantity == null) {
+            throw new IllegalArgumentException(
+                    "Required and available quantities are required.");
+        }
+
+        validateMissingQuantity(missingQuantity);
+
+        if (!requiredQuantity.canCompareTo(availableQuantity)
+                || !requiredQuantity.canCompareTo(missingQuantity)) {
+            throw new IllegalArgumentException(
+                    "Quantities must use compatible units.");
+        }
+
+        if (requiredQuantity.getAmount().signum() <= 0
+                || availableQuantity.getAmount().signum() < 0) {
+            throw new IllegalArgumentException(
+                    "Required quantity must be positive "
+                            + "and available quantity cannot be negative.");
+        }
+
+        if (requiredQuantity.getAmount()
+                .subtract(availableQuantity.getAmount())
+                .compareTo(missingQuantity.getAmount()) != 0) {
+            throw new IllegalArgumentException(
+                    "Missing quantity must equal required minus available.");
+        }
+
+        return new ShoppingListItem(
+                name,
+                requiredQuantity,
+                availableQuantity,
+                missingQuantity,
+                List.of());
+    }
+
+    public static ShoppingListItem needsReview(
+            String name,
+            List<String> recipeAmounts) {
+
+        return new ShoppingListItem(
+                name,
+                null,
+                null,
+                null,
+                recipeAmounts);
+    }
+
+    private static void validateMissingQuantity(
             IngredientQuantity missingQuantity) {
 
         if (missingQuantity == null
@@ -32,20 +108,18 @@ public class ShoppingListItem {
             throw new IllegalArgumentException(
                     "Missing quantity must be positive.");
         }
-
-        return new ShoppingListItem(
-                name, missingQuantity, List.of());
-    }
-
-    public static ShoppingListItem needsReview(
-            String name,
-            List<String> recipeAmounts) {
-
-        return new ShoppingListItem(name, null, recipeAmounts);
     }
 
     public String getName() {
         return name;
+    }
+
+    public Optional<IngredientQuantity> getRequiredQuantity() {
+        return Optional.ofNullable(requiredQuantity);
+    }
+
+    public Optional<IngredientQuantity> getAvailableQuantity() {
+        return Optional.ofNullable(availableQuantity);
     }
 
     public Optional<IngredientQuantity> getMissingQuantity() {

@@ -198,8 +198,16 @@ public class GenerateShoppingListInteractor
                 new IngredientQuantity(
                         missing, required.getUnit());
 
+        IngredientQuantity availableQuantity =
+                new IngredientQuantity(
+                        available, required.getUnit());
+
         return Optional.of(
-                ShoppingListItem.toBuy(name, missingQuantity));
+                ShoppingListItem.toBuy(
+                        name,
+                        required,
+                        availableQuantity,
+                        missingQuantity));
     }
 
     private String normalizeName(String name) {
