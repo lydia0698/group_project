@@ -10,6 +10,9 @@ import view.components.PageHeader;
 import view.components.RoundedPanel;
 import view.components.StyledButton;
 import view.theme.UITheme;
+import interface_adapter.generate_shopping_list.ShoppingListRow;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
 
 import javax.swing.*;
 import java.awt.*;
@@ -36,8 +39,23 @@ public class ShoppingListView extends JPanel {
                     AppIcon.Type.SHOPPING_CART, 18, Color.WHITE),
             StyledButton.Variant.PRIMARY);
 
-    private final DefaultListModel<String> listModel =
-            new DefaultListModel<>();
+    private final DefaultTableModel tableModel =
+            new DefaultTableModel(
+                    new String[]{
+                            "Ingredient",
+                            "Required",
+                            "In pantry",
+                            "To buy"
+                    },
+                    0) {
+
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+
+    private final JTable ingredientTable = new JTable(tableModel);
 
     private final JLabel resultLabel =
             new JLabel("Shopping list");
@@ -216,23 +234,102 @@ public class ShoppingListView extends JPanel {
         heading.add(itemCountLabel, BorderLayout.EAST);
         card.add(heading, BorderLayout.NORTH);
 
-        JList<String> ingredientList =
-                new JList<>(listModel);
+        ingredientTable.setFont(UITheme.BODY_FONT);
+        ingredientTable.setForeground(UITheme.TEXT_PRIMARY);
+        ingredientTable.setBackground(UITheme.CARD_BG);
+        ingredientTable.setRowHeight(UITheme.TABLE_ROW_HEIGHT);
 
-        ingredientList.setBackground(UITheme.CARD_BG);
-        ingredientList.setSelectionMode(
+        ingredientTable.setSelectionMode(
                 ListSelectionModel.SINGLE_SELECTION);
-        ingredientList.setFixedCellHeight(
-                UITheme.TABLE_ROW_HEIGHT);
-        ingredientList.setCellRenderer(
-                new IngredientRowRenderer());
 
-        JScrollPane scroll = new JScrollPane(ingredientList);
+        ingredientTable.setSelectionBackground(UITheme.SELECTED_BG);
+        ingredientTable.setSelectionForeground(UITheme.TEXT_PRIMARY);
+        ingredientTable.setShowVerticalLines(false);
+        ingredientTable.setShowHorizontalLines(true);
+        ingredientTable.setGridColor(UITheme.BORDER);
+        ingredientTable.setIntercellSpacing(new Dimension(0, 1));
+        ingredientTable.setFillsViewportHeight(true);
+
+        ingredientTable.getTableHeader().setFont(
+                UITheme.SMALL_FONT.deriveFont(Font.BOLD));
+        ingredientTable.getTableHeader().setBackground(
+                UITheme.SIDEBAR_BG);
+        ingredientTable.getTableHeader().setForeground(
+                UITheme.TEXT_PRIMARY);
+        ingredientTable.getTableHeader().setReorderingAllowed(false);
+        ingredientTable.getTableHeader().setPreferredSize(
+                new Dimension(0, 44));
+
+        ingredientTable.getColumnModel().getColumn(0)
+                .setPreferredWidth(280);
+        ingredientTable.getColumnModel().getColumn(1)
+                .setPreferredWidth(160);
+        ingredientTable.getColumnModel().getColumn(2)
+                .setPreferredWidth(160);
+        ingredientTable.getColumnModel().getColumn(3)
+                .setPreferredWidth(180);
+
+        ingredientTable.setDefaultRenderer(
+                Object.class,
+                new DefaultTableCellRenderer() {
+
+                    @Override
+                    public Component getTableCellRendererComponent(
+                            JTable table,
+                            Object value,
+                            boolean selected,
+                            boolean focused,
+                            int row,
+                            int column) {
+
+                        super.getTableCellRendererComponent(
+                                table,
+                                value,
+                                selected,
+                                focused,
+                                row,
+                                column);
+
+                        setBorder(BorderFactory.createEmptyBorder(
+                                8, 12, 8, 12));
+
+                        int modelRow = table.convertRowIndexToModel(row);
+
+                        boolean requiresReview =
+                                modelRow < viewModel.getRows().size()
+                                        && viewModel.getRows()
+                                        .get(modelRow)
+                                        .requiresReview();
+
+                        if (selected) {
+                            setBackground(UITheme.SELECTED_BG);
+                            setForeground(UITheme.TEXT_PRIMARY);
+                        } else {
+                            setBackground(UITheme.CARD_BG);
+                            setForeground(
+                                    requiresReview
+                                            ? UITheme.WARNING
+                                            : UITheme.TEXT_PRIMARY);
+                        }
+
+                        setFont(
+                                column == 3
+                                        ? UITheme.BODY_FONT.deriveFont(Font.BOLD)
+                                        : UITheme.BODY_FONT);
+
+                        setToolTipText(
+                                value == null ? null : value.toString());
+
+                        return this;
+                    }
+                });
+
+        JScrollPane scroll = new JScrollPane(ingredientTable);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getViewport().setBackground(UITheme.CARD_BG);
 
         scroll.setHorizontalScrollBarPolicy(
-                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 
         JPanel empty = new JPanel(new GridBagLayout());
         empty.setOpaque(false);
@@ -393,11 +490,15 @@ public class ShoppingListView extends JPanel {
     }
 
     private void refreshFromViewModel() {
-        listModel.clear();
+        tableModel.setRowCount(0);
 
-        for (String ingredient
-                : viewModel.getMissingIngredients()) {
-            listModel.addElement(ingredient);
+        for (ShoppingListRow row : viewModel.getRows()) {
+            tableModel.addRow(new Object[]{
+                    row.getIngredient(),
+                    row.getRequired(),
+                    row.getAvailable(),
+                    row.getToBuy()
+            });
         }
 
         String name = viewModel.getRecipeName();
@@ -425,7 +526,7 @@ public class ShoppingListView extends JPanel {
     }
 
     private void refreshResultState() {
-        int count = listModel.size();
+        int count = tableModel.getRowCount();
 
         itemCountLabel.setText(
                 count == 1 ? "1 item" : count + " items");
