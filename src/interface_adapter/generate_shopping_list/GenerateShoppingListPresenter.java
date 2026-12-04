@@ -4,7 +4,9 @@ import entity.IngredientQuantity;
 import entity.ShoppingListItem;
 import use_case.generate_shopping_list.GenerateShoppingListOutputBoundary;
 import use_case.generate_shopping_list.GenerateShoppingListOutputData;
-
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import javax.swing.SwingUtilities;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,24 +40,51 @@ public class GenerateShoppingListPresenter
                         "Check amount: " + item.getName()
                                 + " (recipe: " + recipeAmount + ")");
 
+                boolean noStock = item.isPantryEmpty();
+
+                boolean hasRecipeAmount = item.getRecipeAmounts()
+                        .stream()
+                        .anyMatch(amount -> !amount.isBlank());
+
+                String available;
+
+                if (!item.getPantryQuantities().isEmpty()) {
+                    available = String.join(
+                            " + ",
+                            item.getPantryQuantities().stream()
+                                    .map(this::formatQuantity)
+                                    .toList());
+                } else {
+                    available = noStock ? "0" : "Check pantry";
+                }
+
+                String toBuy;
+
+                if (noStock && hasRecipeAmount) {
+                    toBuy = recipeAmount;
+                } else if (item.hasUnitMismatch()) {
+                    toBuy = "Check units";
+                } else {
+                    toBuy = "Confirm amount";
+                }
+
                 tableRows.add(new ShoppingListRow(
                         item.getName(),
                         recipeAmount,
-                        "Check pantry",
-                        "Check quantity",
+                        available,
+                        toBuy,
                         true));
             } else {
                 String required = item.getRequiredQuantity()
-                        .map(IngredientQuantity::toString)
+                        .map(this::formatQuantity)
                         .orElse("Not available");
 
                 String available = item.getAvailableQuantity()
-                        .map(IngredientQuantity::toString)
+                        .map(this::formatQuantity)
                         .orElse("Not available");
 
-                String missing = item.getMissingQuantity()
-                        .orElseThrow()
-                        .toString();
+                String missing = formatQuantity(
+                        item.getMissingQuantity().orElseThrow());
 
                 descriptions.add(
                         item.getName() + " - buy " + missing);
@@ -76,9 +105,8 @@ public class GenerateShoppingListPresenter
                     "Pantry quantities cover all recipe requirements.";
         } else if (hasReviewItems) {
             message =
-                    "Check the marked amounts against your pantry "
-                            + "before shopping. Some quantities "
-                            + "could not be compared.";
+                    "Select a highlighted ingredient to confirm its "
+                            + "amount or check its units.";
         } else {
             message =
                     "The table shows required, available, "
@@ -96,6 +124,22 @@ public class GenerateShoppingListPresenter
                 finalDescriptions,
                 finalRows,
                 message));
+    }
+
+    private String formatQuantity(IngredientQuantity quantity) {
+        BigDecimal actual = quantity.getAmount();
+
+        BigDecimal displayed = actual.round(
+                new MathContext(6, RoundingMode.HALF_UP));
+
+        String prefix = displayed.compareTo(actual) == 0
+                ? ""
+                : "≈ ";
+
+        return prefix
+                + displayed.stripTrailingZeros().toPlainString()
+                + " "
+                + quantity.getUnit();
     }
 
     private String formatRecipeAmounts(ShoppingListItem item) {
