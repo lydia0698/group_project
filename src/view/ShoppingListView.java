@@ -13,6 +13,10 @@ import view.theme.UITheme;
 import interface_adapter.generate_shopping_list.ShoppingListRow;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
+import view.components.ShoppingQuantityDialog;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.awt.datatransfer.StringSelection;
 
 import javax.swing.*;
 import java.awt.*;
@@ -39,19 +43,38 @@ public class ShoppingListView extends JPanel {
                     AppIcon.Type.SHOPPING_CART, 18, Color.WHITE),
             StyledButton.Variant.PRIMARY);
 
+    private final Map<String, String> confirmedAmounts =
+            new LinkedHashMap<>();
+
+    private final JButton confirmButton = new StyledButton(
+            "Confirm Quantity",
+            StyledButton.Variant.SECONDARY);
+
+    private final JButton copyButton = new StyledButton(
+            "Copy List",
+            StyledButton.Variant.SECONDARY);
+
     private final DefaultTableModel tableModel =
             new DefaultTableModel(
                     new String[]{
                             "Ingredient",
                             "Required",
                             "In pantry",
-                            "To buy"
+                            "To buy",
+                            "Purchased"
                     },
                     0) {
 
                 @Override
+                public Class<?> getColumnClass(int column) {
+                    return column == 4
+                            ? Boolean.class
+                            : String.class;
+                }
+
+                @Override
                 public boolean isCellEditable(int row, int column) {
-                    return false;
+                    return column == 4;
                 }
             };
 
@@ -79,6 +102,13 @@ public class ShoppingListView extends JPanel {
 
         this.viewModel = viewModel;
         this.searchViewModel = searchViewModel;
+        tableModel.addTableModelListener(event -> {
+            if (event.getType()
+                    == javax.swing.event.TableModelEvent.UPDATE
+                    && event.getColumn() == 4) {
+                refreshPurchaseProgress();
+            }
+        });
 
         setLayout(
                 new BorderLayout(0, UITheme.COMPONENT_GAP));
@@ -107,12 +137,14 @@ public class ShoppingListView extends JPanel {
         add(createResultsCard(), BorderLayout.CENTER);
 
         recipeBox.addActionListener(event -> {
+            confirmedAmounts.clear();
             viewModel.setResult("", List.of(), "");
             refreshControls();
         });
 
         searchButton.addActionListener(event -> {
             if (!isBusy()) {
+                confirmedAmounts.clear();
                 viewModel.setResult("", List.of(), "");
                 searchController.search(queryField.getText());
             }
@@ -129,9 +161,18 @@ public class ShoppingListView extends JPanel {
                     (RecipeOption) recipeBox.getSelectedItem();
 
             if (selected != null && !isBusy()) {
-                controller.generate(selected.id);
+                controller.generate(selected.id, confirmedAmounts);
             }
         });
+
+        ingredientTable.getSelectionModel().addListSelectionListener(
+                event -> refreshControls());
+
+        confirmButton.addActionListener(
+                event -> showQuantityConfirmation(controller));
+
+        copyButton.addActionListener(
+                event -> copyShoppingList());
 
         viewModel.addPropertyChangeListener(
                 event -> refreshFromViewModel());
@@ -268,6 +309,11 @@ public class ShoppingListView extends JPanel {
                 .setPreferredWidth(160);
         ingredientTable.getColumnModel().getColumn(3)
                 .setPreferredWidth(180);
+        ingredientTable.getColumnModel().getColumn(4)
+                .setPreferredWidth(100);
+
+        ingredientTable.getColumnModel().getColumn(4)
+                .setMaxWidth(120);
 
         ingredientTable.setDefaultRenderer(
                 Object.class,
@@ -301,9 +347,15 @@ public class ShoppingListView extends JPanel {
                                         .get(modelRow)
                                         .requiresReview();
 
+                        boolean purchased = Boolean.TRUE.equals(
+                                table.getModel().getValueAt(modelRow, 4));
+
                         if (selected) {
                             setBackground(UITheme.SELECTED_BG);
                             setForeground(UITheme.TEXT_PRIMARY);
+                        } else if (purchased) {
+                            setBackground(UITheme.PAGE_BG);
+                            setForeground(UITheme.TEXT_SECONDARY);
                         } else {
                             setBackground(UITheme.CARD_BG);
                             setForeground(
@@ -385,7 +437,20 @@ public class ShoppingListView extends JPanel {
         statusPane.setOpaque(false);
         statusPane.getViewport().setOpaque(false);
 
-        card.add(statusPane, BorderLayout.SOUTH);
+        JPanel footer = new JPanel(new BorderLayout(0, 10));
+        footer.setOpaque(false);
+
+        JPanel actions = new JPanel(
+                new FlowLayout(FlowLayout.LEFT, 0, 0));
+        actions.setOpaque(false);
+        actions.add(confirmButton);
+        actions.add(Box.createHorizontalStrut(10));
+        actions.add(copyButton);
+
+        footer.add(actions, BorderLayout.NORTH);
+        footer.add(statusPane, BorderLayout.CENTER);
+
+        card.add(footer, BorderLayout.SOUTH);
 
         return card;
     }
@@ -434,6 +499,102 @@ public class ShoppingListView extends JPanel {
         return true;
     }
 
+    private void showQuantityConfirmation(
+            GenerateShoppingListController controller) {
+
+        int selectedRow = ingredientTable.getSelectedRow();
+
+        RecipeOption selectedRecipe =
+                (RecipeOption) recipeBox.getSelectedItem();
+
+        if (isBusy() || selectedRow < 0 || selectedRecipe == null) {
+            return;
+        }
+
+        int modelRow =
+                ingredientTable.convertRowIndexToModel(selectedRow);
+
+        ShoppingListRow item =
+                viewModel.getRows().get(modelRow);
+
+        ShoppingQuantityDialog.show(this, item)
+                .ifPresent(amount -> {
+                    confirmedAmounts.put(
+                            item.getIngredient(),
+                            amount);
+
+                    controller.generate(
+                            selectedRecipe.id,
+                            confirmedAmounts);
+                });
+    }
+
+    private void copyShoppingList() {
+        if (isBusy() || viewModel.getRecipeName().isEmpty()) {
+            return;
+        }
+
+        if (ingredientTable.isEditing()) {
+            if (!ingredientTable.getCellEditor().stopCellEditing()) {
+                return;
+            }
+        }
+
+        String newline = System.lineSeparator();
+
+        StringBuilder text = new StringBuilder();
+        text.append("Shopping list for ")
+                .append(viewModel.getRecipeName())
+                .append(newline)
+                .append(newline);
+
+        List<ShoppingListRow> rows = viewModel.getRows();
+
+        if (rows.isEmpty()) {
+            text.append("No additional ingredients needed.")
+                    .append(newline);
+        } else {
+            for (int i = 0; i < rows.size(); i++) {
+                ShoppingListRow row = rows.get(i);
+
+                boolean purchased = Boolean.TRUE.equals(
+                        tableModel.getValueAt(i, 4));
+
+                text.append(purchased ? "[x] " : "[ ] ")
+                        .append(row.getIngredient())
+                        .append(" — To buy: ")
+                        .append(row.getToBuy());
+
+                if (row.requiresReview()) {
+                    text.append(" [Needs confirmation]");
+                }
+
+                text.append(newline);
+            }
+        }
+
+        try {
+            Toolkit.getDefaultToolkit()
+                    .getSystemClipboard()
+                    .setContents(
+                            new StringSelection(text.toString()),
+                            null);
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Shopping list copied.",
+                    "Copy List",
+                    JOptionPane.INFORMATION_MESSAGE);
+
+        } catch (IllegalStateException | SecurityException exception) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Unable to copy the list. Please try again.",
+                    "Copy List",
+                    JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
     private boolean isBusy() {
         return viewModel.isLoading()
                 || searchViewModel.isLoading();
@@ -441,6 +602,12 @@ public class ShoppingListView extends JPanel {
 
     private void refreshControls() {
         boolean busy = isBusy();
+        copyButton.setEnabled(
+                !busy && !viewModel.getRecipeName().isEmpty());
+        confirmButton.setEnabled(
+                !busy
+                        && recipeBox.getSelectedItem() != null
+                        && ingredientTable.getSelectedRow() >= 0);
 
         queryField.setEnabled(!busy);
         searchButton.setEnabled(!busy);
@@ -497,7 +664,8 @@ public class ShoppingListView extends JPanel {
                     row.getIngredient(),
                     row.getRequired(),
                     row.getAvailable(),
-                    row.getToBuy()
+                    row.getToBuy(),
+                    false
             });
         }
 
@@ -525,11 +693,27 @@ public class ShoppingListView extends JPanel {
         refreshControls();
     }
 
+    private void refreshPurchaseProgress() {
+        int total = tableModel.getRowCount();
+        int purchased = 0;
+
+        for (int row = 0; row < total; row++) {
+            if (Boolean.TRUE.equals(
+                    tableModel.getValueAt(row, 4))) {
+                purchased++;
+            }
+        }
+
+        itemCountLabel.setText(
+                purchased + " / " + total + " purchased");
+
+        ingredientTable.repaint();
+    }
+
     private void refreshResultState() {
         int count = tableModel.getRowCount();
 
-        itemCountLabel.setText(
-                count == 1 ? "1 item" : count + " items");
+        refreshPurchaseProgress();
 
         if (count > 0) {
             resultLayout.show(resultContent, "items");

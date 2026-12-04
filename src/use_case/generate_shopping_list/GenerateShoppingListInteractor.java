@@ -68,6 +68,34 @@ public class GenerateShoppingListInteractor
             return;
         }
 
+        Map<String, String> confirmedAmounts = new LinkedHashMap<>();
+
+        for (Map.Entry<String, String> confirmation
+                : inputData.getConfirmedAmounts().entrySet()) {
+
+            String key = normalizeName(confirmation.getKey());
+            String amount = confirmation.getValue().trim();
+
+            if (!requiredByName.containsKey(key)) {
+                presenter.presentError(
+                        "The confirmed ingredient is not part of this recipe.");
+                return;
+            }
+
+            if (amountParser.parse(amount).isEmpty()) {
+                presenter.presentError(
+                        "Enter a positive quantity with a supported unit for "
+                                + confirmation.getKey() + ".");
+                return;
+            }
+
+            if (confirmedAmounts.putIfAbsent(key, amount) != null) {
+                presenter.presentError(
+                        "Confirm each ingredient only once.");
+                return;
+            }
+        }
+
         Map<String, List<IngredientQuantity>> stockByName =
                 readPantry();
 
@@ -80,7 +108,10 @@ public class GenerateShoppingListInteractor
                     stockByName.getOrDefault(
                             entry.getKey(), List.of());
 
-            calculateItem(entry.getValue(), stock)
+            calculateItem(
+                    entry.getValue(),
+                    stock,
+                    confirmedAmounts.get(entry.getKey()))
                     .ifPresent(items::add);
         }
 
@@ -131,6 +162,23 @@ public class GenerateShoppingListInteractor
 
     private Optional<ShoppingListItem> calculateItem(
             List<RecipeIngredient> ingredients,
+            List<IngredientQuantity> stock,
+            String confirmedAmount) {
+
+        if (confirmedAmount == null) {
+            return calculateItem(ingredients, stock);
+        }
+
+        // The confirmation replaces the total requirement for this ingredient.
+        RecipeIngredient confirmed = new RecipeIngredient(
+                ingredients.get(0).getName(),
+                confirmedAmount);
+
+        return calculateItem(List.of(confirmed), stock);
+    }
+
+    private Optional<ShoppingListItem> calculateItem(
+            List<RecipeIngredient> ingredients,
             List<IngredientQuantity> stock) {
 
         String name = ingredients.get(0).getName().trim();
@@ -151,7 +199,7 @@ public class GenerateShoppingListInteractor
             if (parsed.isEmpty()) {
                 return Optional.of(
                         ShoppingListItem.needsReview(
-                                name, recipeAmounts));
+                                name, recipeAmounts, stock.isEmpty()));
             }
 
             IngredientQuantity quantity = parsed.get();
@@ -166,7 +214,7 @@ public class GenerateShoppingListInteractor
             } else {
                 return Optional.of(
                         ShoppingListItem.needsReview(
-                                name, recipeAmounts));
+                                name, recipeAmounts, stock.isEmpty()));
             }
         }
 
@@ -184,14 +232,19 @@ public class GenerateShoppingListInteractor
         BigDecimal missing =
                 required.getAmount().subtract(available);
 
-        if (missing.signum() <= 0) {
+        // Ignore extremely small differences caused by fraction rounding.
+        BigDecimal roundingTolerance = required.getAmount()
+                .scaleByPowerOfTen(-30);
+
+        if (missing.signum() <= 0
+                || missing.compareTo(roundingTolerance) <= 0) {
             return Optional.empty();
         }
 
         if (hasOtherUnits) {
             return Optional.of(
                     ShoppingListItem.needsReview(
-                            name, recipeAmounts));
+                            name, recipeAmounts, stock.isEmpty()));
         }
 
         IngredientQuantity missingQuantity =

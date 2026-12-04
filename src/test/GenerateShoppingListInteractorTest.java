@@ -54,7 +54,7 @@ public class GenerateShoppingListInteractorTest {
 
         expect(result.getItems().size() == 1,
                 "Duplicate ingredient grouping");
-        expectShortage(result, "Soy Sauce", "1 tbsp");
+        expectShortage(result, "Soy Sauce", "3 tsp");
 
         pantry = new InMemoryPantryRepository();
         save(pantry, "1", "Chicken", "1", "kg");
@@ -91,9 +91,21 @@ public class GenerateShoppingListInteractorTest {
                 generate(pantry, ingredient("Salt", "to taste")),
                 "Salt", List.of("to taste"));
 
-        expectReview(
-                generate(pantry, ingredient("Rice", "1/3 cup")),
-                "Rice", List.of("1/3 cup"));
+        result = generate(pantry, ingredient("Rice", "1/3 cup"));
+
+        ShoppingListItem rice = result.getItems().get(0);
+
+        expect(
+                !rice.requiresReview()
+                        && rice.getMissingQuantity().orElseThrow()
+                        .getUnit().equals("cup")
+                        && rice.getMissingQuantity().orElseThrow()
+                        .getAmount()
+                        .compareTo(new BigDecimal("0.333333")) > 0
+                        && rice.getMissingQuantity().orElseThrow()
+                        .getAmount()
+                        .compareTo(new BigDecimal("0.333334")) < 0,
+                "A third of a cup is calculated automatically");
 
         expectReview(
                 generate(pantry,
@@ -153,6 +165,26 @@ public class GenerateShoppingListInteractorTest {
                         new InMemoryPantryRepository(),
                         ingredient("Flour", "500 g")),
                 "Flour", "500 g");
+
+        pantry = new InMemoryPantryRepository();
+        save(pantry, "1", "Rice", "2", "tsp");
+
+        expect(
+                generate(pantry, ingredient("Rice", "2/3 tbsp"))
+                        .getItems().isEmpty(),
+                "Fraction conversion must not create a tiny shortage");
+
+        pantry = new InMemoryPantryRepository();
+        save(pantry, "1", "Rice", "1", "cup");
+
+        expect(
+                generate(
+                        pantry,
+                        ingredient("Rice", "1/6 cup"),
+                        ingredient("Rice", "1/6 cup"),
+                        ingredient("Rice", "2/3 cup"))
+                        .getItems().isEmpty(),
+                "Adding fractions must not create a tiny shortage");
 
         checkPantryUpdate();
         checkFailures();

@@ -4,7 +4,9 @@ import entity.IngredientQuantity;
 import entity.ShoppingListItem;
 import use_case.generate_shopping_list.GenerateShoppingListOutputBoundary;
 import use_case.generate_shopping_list.GenerateShoppingListOutputData;
-
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import javax.swing.SwingUtilities;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,24 +40,37 @@ public class GenerateShoppingListPresenter
                         "Check amount: " + item.getName()
                                 + " (recipe: " + recipeAmount + ")");
 
+                boolean noStock = item.isPantryEmpty();
+
+                boolean hasRecipeAmount = item.getRecipeAmounts()
+                        .stream()
+                        .anyMatch(amount -> !amount.isBlank());
+
+                String available = noStock
+                        ? "0"
+                        : "Check pantry";
+
+                String toBuy = noStock && hasRecipeAmount
+                        ? recipeAmount
+                        : "Check quantity";
+
                 tableRows.add(new ShoppingListRow(
                         item.getName(),
                         recipeAmount,
-                        "Check pantry",
-                        "Check quantity",
+                        available,
+                        toBuy,
                         true));
             } else {
                 String required = item.getRequiredQuantity()
-                        .map(IngredientQuantity::toString)
+                        .map(this::formatQuantity)
                         .orElse("Not available");
 
                 String available = item.getAvailableQuantity()
-                        .map(IngredientQuantity::toString)
+                        .map(this::formatQuantity)
                         .orElse("Not available");
 
-                String missing = item.getMissingQuantity()
-                        .orElseThrow()
-                        .toString();
+                String missing = formatQuantity(
+                        item.getMissingQuantity().orElseThrow());
 
                 descriptions.add(
                         item.getName() + " - buy " + missing);
@@ -96,6 +111,22 @@ public class GenerateShoppingListPresenter
                 finalDescriptions,
                 finalRows,
                 message));
+    }
+
+    private String formatQuantity(IngredientQuantity quantity) {
+        BigDecimal actual = quantity.getAmount();
+
+        BigDecimal displayed = actual.round(
+                new MathContext(6, RoundingMode.HALF_UP));
+
+        String prefix = displayed.compareTo(actual) == 0
+                ? ""
+                : "≈ ";
+
+        return prefix
+                + displayed.stripTrailingZeros().toPlainString()
+                + " "
+                + quantity.getUnit();
     }
 
     private String formatRecipeAmounts(ShoppingListItem item) {
