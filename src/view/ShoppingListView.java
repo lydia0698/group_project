@@ -59,6 +59,22 @@ public class ShoppingListView extends JPanel {
                     1800,
                     event -> copyButton.setText("Copy List"));
 
+    private final JPanel searchSection =
+            new JPanel(new BorderLayout());
+
+    private JPanel expandedSearchCard;
+    private JPanel collapsedSearchCard;
+
+    private final JLabel selectedRecipeLabel = new JLabel();
+
+    private final JButton changeRecipeButton = new StyledButton(
+            "Change Recipe",
+            StyledButton.Variant.SECONDARY);
+
+    private final JButton backToListButton = new StyledButton(
+            "Back to list",
+            StyledButton.Variant.SECONDARY);
+
     private final DefaultTableModel tableModel =
             new DefaultTableModel(
                     new String[]{
@@ -139,12 +155,13 @@ public class ShoppingListView extends JPanel {
                         "Find a recipe and see what you need to buy."),
                 BorderLayout.NORTH);
 
-        top.add(createSearchCard(), BorderLayout.CENTER);
+        top.add(createSearchSection(), BorderLayout.CENTER);
 
         add(top, BorderLayout.NORTH);
         add(createResultsCard(), BorderLayout.CENTER);
 
         recipeBox.addActionListener(event -> {
+            setSearchExpanded(true);
             confirmedAmounts.clear();
             viewModel.setResult("", List.of(), "");
             refreshControls();
@@ -182,6 +199,14 @@ public class ShoppingListView extends JPanel {
         copyButton.addActionListener(
                 event -> copyShoppingList());
 
+        changeRecipeButton.addActionListener(event -> {
+            setSearchExpanded(true);
+            queryField.requestFocusInWindow();
+        });
+
+        backToListButton.addActionListener(
+                event -> setSearchExpanded(false));
+
         viewModel.addPropertyChangeListener(
                 event -> refreshFromViewModel());
 
@@ -190,6 +215,66 @@ public class ShoppingListView extends JPanel {
 
         refreshFromSearchViewModel();
         refreshFromViewModel();
+    }
+
+    private JPanel createSearchSection() {
+        searchSection.setOpaque(false);
+
+        expandedSearchCard = createSearchCard();
+        collapsedSearchCard = createCollapsedSearchCard();
+
+        searchSection.add(
+                expandedSearchCard,
+                BorderLayout.CENTER);
+
+        return searchSection;
+    }
+
+    private RoundedPanel createCollapsedSearchCard() {
+        RoundedPanel card = new RoundedPanel();
+        card.setLayout(new BorderLayout(16, 0));
+
+        card.setBorder(BorderFactory.createEmptyBorder(
+                14, 20, 14, 20));
+
+        JLabel caption = new JLabel("Selected recipe");
+        caption.setFont(UITheme.SMALL_FONT);
+        caption.setForeground(UITheme.TEXT_SECONDARY);
+
+        selectedRecipeLabel.setFont(UITheme.SECTION_FONT);
+        selectedRecipeLabel.setForeground(UITheme.TEXT_PRIMARY);
+
+        JPanel text = new JPanel(new BorderLayout(0, 4));
+        text.setOpaque(false);
+
+        text.add(caption, BorderLayout.NORTH);
+        text.add(selectedRecipeLabel, BorderLayout.CENTER);
+
+        card.add(text, BorderLayout.CENTER);
+        card.add(changeRecipeButton, BorderLayout.EAST);
+
+        return card;
+    }
+
+    private void setSearchExpanded(boolean expanded) {
+        if (!expanded && viewModel.getRecipeName().isEmpty()) {
+            return;
+        }
+
+        JPanel target = expanded
+                ? expandedSearchCard
+                : collapsedSearchCard;
+
+        if (searchSection.getComponentCount() > 0
+                && searchSection.getComponent(0) == target) {
+            return;
+        }
+
+        searchSection.removeAll();
+        searchSection.add(target, BorderLayout.CENTER);
+
+        revalidate();
+        repaint();
     }
 
     private RoundedPanel createSearchCard() {
@@ -202,7 +287,16 @@ public class ShoppingListView extends JPanel {
         JLabel heading = new JLabel("Choose a recipe");
         heading.setFont(UITheme.SECTION_FONT);
         heading.setForeground(UITheme.TEXT_PRIMARY);
-        card.add(heading, BorderLayout.NORTH);
+
+        JPanel headingRow = new JPanel(new BorderLayout(12, 0));
+        headingRow.setOpaque(false);
+
+        backToListButton.setVisible(false);
+
+        headingRow.add(heading, BorderLayout.CENTER);
+        headingRow.add(backToListButton, BorderLayout.EAST);
+
+        card.add(headingRow, BorderLayout.NORTH);
 
         queryField.setFont(UITheme.BODY_FONT);
         queryField.putClientProperty(
@@ -609,6 +703,11 @@ public class ShoppingListView extends JPanel {
 
     private void refreshControls() {
         boolean busy = isBusy();
+        changeRecipeButton.setEnabled(!busy);
+        backToListButton.setEnabled(!busy);
+
+        backToListButton.setVisible(
+                !viewModel.getRecipeName().isEmpty());
         copyButton.setEnabled(
                 !busy && !viewModel.getRecipeName().isEmpty());
         confirmButton.setEnabled(
@@ -679,6 +778,17 @@ public class ShoppingListView extends JPanel {
         }
 
         String name = viewModel.getRecipeName();
+        if (!viewModel.isLoading()
+                && viewModel.getErrorMessage().isEmpty()
+                && !name.isEmpty()) {
+
+            selectedRecipeLabel.setText(name);
+            selectedRecipeLabel.setToolTipText(name);
+            setSearchExpanded(false);
+
+        } else if (!viewModel.getErrorMessage().isEmpty()) {
+            setSearchExpanded(true);
+        }
 
         resultLabel.setText(
                 name.isEmpty()
