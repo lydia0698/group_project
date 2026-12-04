@@ -17,7 +17,7 @@ import view.components.ShoppingQuantityDialog;
 import java.util.Map;
 import java.util.LinkedHashMap;
 import java.awt.datatransfer.StringSelection;
-
+import javax.swing.table.TableRowSorter;
 import javax.swing.*;
 import java.awt.*;
 import java.util.List;
@@ -99,6 +99,16 @@ public class ShoppingListView extends JPanel {
                 }
             };
 
+    private final TableRowSorter<DefaultTableModel> rowSorter =
+            new TableRowSorter<>(tableModel);
+
+    private final JComboBox<String> filterBox =
+            new JComboBox<>(new String[]{
+                    "All",
+                    "Unpurchased",
+                    "Needs confirmation"
+            });
+
     private final JTable ingredientTable = new JTable(tableModel);
 
     private final JLabel resultLabel =
@@ -141,7 +151,12 @@ public class ShoppingListView extends JPanel {
 
                 copyFeedbackTimer.stop();
                 copyButton.setText("Copy List");
-                refreshPurchaseProgress();
+
+                SwingUtilities.invokeLater(() -> {
+                    applyListFilter();
+                    refreshResultState();
+                    refreshControls();
+                });
             }
         });
 
@@ -174,6 +189,7 @@ public class ShoppingListView extends JPanel {
         recipeBox.addActionListener(event -> {
             setSearchExpanded(true);
             confirmedAmounts.clear();
+            filterBox.setSelectedIndex(0);
             viewModel.setResult("", List.of(), "");
             refreshControls();
         });
@@ -217,6 +233,21 @@ public class ShoppingListView extends JPanel {
 
         backToListButton.addActionListener(
                 event -> setSearchExpanded(false));
+
+        filterBox.addActionListener(event -> {
+            if (ingredientTable.isEditing()
+                    && !ingredientTable.getCellEditor()
+                    .stopCellEditing()) {
+                return;
+            }
+
+            copyFeedbackTimer.stop();
+            copyButton.setText("Copy List");
+
+            applyListFilter();
+            refreshResultState();
+            refreshControls();
+        });
 
         viewModel.addPropertyChangeListener(event -> {
             if (GenerateShoppingListViewModel.PURCHASES_CHANGED
@@ -394,8 +425,40 @@ public class ShoppingListView extends JPanel {
         itemCountLabel.setBorder(
                 BorderFactory.createEmptyBorder(5, 10, 5, 10));
 
-        heading.add(itemCountLabel, BorderLayout.EAST);
+        filterBox.setFont(UITheme.SMALL_FONT);
+        filterBox.setPreferredSize(new Dimension(180, 34));
+
+        JLabel filterLabel = new JLabel("Show");
+        filterLabel.setFont(UITheme.SMALL_FONT);
+        filterLabel.setForeground(UITheme.TEXT_SECONDARY);
+        filterLabel.setLabelFor(filterBox);
+
+        JPanel controls = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, 10, 0));
+
+        controls.setOpaque(false);
+        controls.add(filterLabel);
+        controls.add(filterBox);
+        controls.add(itemCountLabel);
+
+        heading.add(controls, BorderLayout.EAST);
+
+        itemCountLabel.setToolTipText(
+                "Purchase progress for the entire list.");
+
+        copyButton.setToolTipText(
+                "Copies the entire list, including hidden items.");
         card.add(heading, BorderLayout.NORTH);
+
+        ingredientTable.setRowSorter(rowSorter);
+        rowSorter.setSortsOnUpdates(false);
+
+        for (int column = 0;
+             column < tableModel.getColumnCount();
+             column++) {
+
+            rowSorter.setSortable(column, false);
+        }
 
         ingredientTable.setFont(UITheme.BODY_FONT);
         ingredientTable.setForeground(UITheme.TEXT_PRIMARY);
@@ -716,6 +779,38 @@ public class ShoppingListView extends JPanel {
         }
     }
 
+    private void applyListFilter() {
+        int choice = filterBox.getSelectedIndex();
+
+        if (choice == 0) {
+            rowSorter.setRowFilter(null);
+            return;
+        }
+
+        rowSorter.setRowFilter(
+                new RowFilter<DefaultTableModel, Integer>() {
+
+                    @Override
+                    public boolean include(
+                            Entry<? extends DefaultTableModel,
+                                    ? extends Integer> entry) {
+
+                        if (choice == 1) {
+                            return !Boolean.TRUE.equals(
+                                    entry.getValue(4));
+                        }
+
+                        int modelRow = entry.getIdentifier();
+
+                        return modelRow >= 0
+                                && modelRow < viewModel.getRows().size()
+                                && viewModel.getRows()
+                                .get(modelRow)
+                                .requiresReview();
+                    }
+                });
+    }
+
     private boolean isBusy() {
         return viewModel.isLoading()
                 || searchViewModel.isLoading();
@@ -723,6 +818,7 @@ public class ShoppingListView extends JPanel {
 
     private void refreshControls() {
         boolean busy = isBusy();
+        filterBox.setEnabled(!busy);
         changeRecipeButton.setEnabled(!busy);
         backToListButton.setEnabled(!busy);
 
@@ -797,6 +893,8 @@ public class ShoppingListView extends JPanel {
             });
         }
 
+        applyListFilter();
+
         String name = viewModel.getRecipeName();
         if (!viewModel.isLoading()
                 && viewModel.getErrorMessage().isEmpty()
@@ -855,10 +953,22 @@ public class ShoppingListView extends JPanel {
         refreshPurchaseProgress();
 
         if (count > 0) {
-            resultLayout.show(resultContent, "items");
+            if (ingredientTable.getRowCount() > 0) {
+                resultLayout.show(resultContent, "items");
+            } else {
+                emptyTitle.setText(
+                        filterBox.getSelectedIndex() == 1
+                                ? "Everything is checked off"
+                                : "No items need confirmation");
+
+                emptyDescription.setText(
+                        "Choose All to see the full shopping list.");
+
+                resultLayout.show(resultContent, "empty");
+            }
+
             return;
         }
-
         if (viewModel.isLoading()) {
             emptyTitle.setText("Checking your pantry");
             emptyDescription.setText(
