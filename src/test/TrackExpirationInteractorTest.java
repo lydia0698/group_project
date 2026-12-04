@@ -2,8 +2,10 @@ package test;
 
 import data_access.InMemoryPantryRepository;
 import entity.PantryItem;
+import entity.ShelfLifeEstimate;
 import entity.StorageCondition;
 import use_case.track_expiration.*;
+import entity.ExpirationResult;
 
 import java.math.BigDecimal;
 import java.time.Clock;
