@@ -9,7 +9,8 @@ import javax.swing.JTable;
 import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.FlowLayout;
+import javax.swing.BoxLayout;
+import javax.swing.Box;
 import java.awt.Font;
 
 /** Table renderer that pairs an ingredient name with its mapped local icon. */
@@ -36,7 +37,8 @@ public class IngredientCellRenderer extends DefaultTableCellRenderer {
                 ? table.getSelectionForeground()
                 : table.getForeground();
 
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.X_AXIS));
         panel.setBackground(background);
         panel.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 8));
 
@@ -49,8 +51,12 @@ public class IngredientCellRenderer extends DefaultTableCellRenderer {
         nameLabel.setFont(UITheme.BODY_FONT.deriveFont(Font.BOLD));
         nameLabel.setForeground(foreground);
 
+        emojiLabel.setAlignmentY(Component.CENTER_ALIGNMENT);
+        nameLabel.setAlignmentY(Component.CENTER_ALIGNMENT);
+
         panel.add(emojiLabel);
         panel.add(nameLabel);
+        panel.add(Box.createHorizontalGlue());
         return panel;
     }
 }
