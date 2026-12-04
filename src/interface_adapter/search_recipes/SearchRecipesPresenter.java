@@ -3,6 +3,8 @@ package interface_adapter.search_recipes;
 import use_case.search_recipes.SearchRecipesOutputBoundary;
 import use_case.search_recipes.SearchRecipesOutputData;
 
+import javax.swing.SwingUtilities;
+import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 
 public class SearchRecipesPresenter
@@ -19,47 +21,86 @@ public class SearchRecipesPresenter
     public void presentPantryIngredients(
             SearchRecipesOutputData outputData) {
 
-        viewModel.setPantryIngredients(
-                outputData.getPantryIngredients());
+        runOnEdt(() -> {
 
-        viewModel.setRecipes(List.of());
-        viewModel.setSelectedRecipe(null);
-        viewModel.setErrorMessage("");
-        viewModel.firePropertyChanged();
+            viewModel.setPantryIngredients(
+                    outputData.getPantryIngredients());
+
+            viewModel.setRecipes(List.of());
+            viewModel.setSelectedRecipe(null);
+            viewModel.setErrorMessage("");
+            viewModel.firePropertyChanged();
+        });
     }
 
     @Override
     public void presentSearchResults(
             SearchRecipesOutputData outputData) {
 
-        viewModel.setRecipes(outputData.getRecipes());
-        viewModel.setSelectedRecipe(null);
+        runOnEdt(() -> {
 
-        if (outputData.getRecipes().isEmpty()) {
-            viewModel.setErrorMessage("No matching recipes found.");
-        } else {
-            viewModel.setErrorMessage("");
-        }
+            viewModel.setRecipes(outputData.getRecipes());
+            viewModel.setSelectedRecipe(null);
 
-        viewModel.firePropertyChanged();
+            if (outputData.getRecipes().isEmpty()) {
+                viewModel.setErrorMessage(
+                        "No matching recipes found.");
+            } else {
+                viewModel.setErrorMessage("");
+            }
+
+            viewModel.firePropertyChanged();
+        });
     }
 
     @Override
     public void presentRecipeDetails(
             SearchRecipesOutputData outputData) {
 
-        viewModel.setSelectedRecipe(
-                outputData.getSelectedRecipe());
+        runOnEdt(() -> {
 
-        viewModel.setErrorMessage("");
-        viewModel.firePropertyChanged();
+            viewModel.setSelectedRecipe(
+                    outputData.getSelectedRecipe());
+
+            viewModel.setErrorMessage("");
+            viewModel.firePropertyChanged();
+        });
     }
 
     @Override
     public void presentError(String message) {
 
-        viewModel.setSelectedRecipe(null);
-        viewModel.setErrorMessage(message);
-        viewModel.firePropertyChanged();
+        runOnEdt(() -> {
+
+            viewModel.setSelectedRecipe(null);
+            viewModel.setErrorMessage(message);
+            viewModel.firePropertyChanged();
+        });
+    }
+
+    private void runOnEdt(Runnable action) {
+
+        if (SwingUtilities.isEventDispatchThread()) {
+            action.run();
+            return;
+        }
+
+        try {
+
+            SwingUtilities.invokeAndWait(action);
+
+        } catch (InterruptedException e) {
+
+            Thread.currentThread().interrupt();
+
+            throw new IllegalStateException(
+                    "UI update interrupted.", e);
+
+        } catch (InvocationTargetException e) {
+
+            throw new IllegalStateException(
+                    "Unable to update recipe view.",
+                    e.getCause());
+        }
     }
 }

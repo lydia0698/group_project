@@ -46,6 +46,19 @@ public class SearchRecipesAdapterTest {
                     }
 
                     @Override
+                    public void searchByIngredients(List<String> ingredients) {
+                        presenter.presentSearchResults(
+                                new SearchRecipesOutputData(
+                                        List.of(),
+                                        ingredients.contains("Chicken")
+                                                && ingredients.contains("Tomato")
+                                                ? List.of(new RecipeSummary(
+                                                "123", "Chicken Curry"))
+                                                : List.of(),
+                                        null));
+                    }
+
+                    @Override
                     public void selectRecipe(String recipeId) {
                         if (recipeId.equals("123")) {
                             presenter.presentRecipeDetails(

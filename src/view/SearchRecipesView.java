@@ -1,3 +1,4 @@
+
 package view;
 
 import entity.Recipe;
@@ -5,11 +6,13 @@ import entity.RecipeIngredient;
 import entity.RecipeSummary;
 import interface_adapter.search_recipes.SearchRecipesController;
 import interface_adapter.search_recipes.SearchRecipesViewModel;
+import view.components.IngredientEmojiMapper;
+import view.components.IngredientSelectionPanel;
+import view.components.RoundedPanel;
+import view.theme.UITheme;
+import java.util.concurrent.ExecutionException;
 
 import javax.swing.*;
-import view.components.IngredientEmojiMapper;
-import view.theme.UITheme;
-import view.components.RoundedPanel;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,16 +22,22 @@ public class SearchRecipesView extends JPanel {
     private final SearchRecipesViewModel viewModel;
     private final SearchRecipesController controller;
 
-    private final JComboBox<String> ingredientBox;
-    private final JPanel ingredientChips =
-            new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
     private final JLabel selectionLabel =
-            new JLabel("Choose an ingredient");
+            new JLabel("0 ingredients selected");
+
+    private final IngredientSelectionPanel ingredientSelectionPanel =
+            new IngredientSelectionPanel(count ->
+                    selectionLabel.setText(
+                            count + (count == 1
+                                    ? " ingredient selected"
+                                    : " ingredients selected")));
+
     private final JPanel recipeCardsPanel;
 
     private final CardLayout contentLayout = new CardLayout();
     private final JPanel mainContent =
             new JPanel(contentLayout);
+
     private final JTextArea detailsArea;
 
     private final JLabel detailTitle = new JLabel();
@@ -40,10 +49,12 @@ public class SearchRecipesView extends JPanel {
     private final JPanel ingredientRows = new JPanel();
 
     private String displayedDetailId;
+    private boolean searchInProgress = false;
     private final JLabel statusLabel;
     private final JLabel resultsLabel;
 
-    private List<RecipeSummary> displayedRecipes = new ArrayList<>();
+    private List<RecipeSummary> displayedRecipes =
+            new ArrayList<>();
 
     public SearchRecipesView(
             SearchRecipesController controller,
@@ -54,6 +65,7 @@ public class SearchRecipesView extends JPanel {
 
         setLayout(new BorderLayout(20, 20));
         setBackground(new Color(0xF8F9F5));
+
         setBorder(BorderFactory.createEmptyBorder(
                 30, 35, 30, 35));
 
@@ -65,12 +77,15 @@ public class SearchRecipesView extends JPanel {
 
         JLabel subtitle = new JLabel(
                 "Discover delicious meals with ingredients you already have.");
+
         subtitle.setFont(new Font("Arial", Font.PLAIN, 14));
         subtitle.setForeground(new Color(0x65766A));
 
         JPanel titlePanel = new JPanel();
+
         titlePanel.setLayout(
                 new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
+
         titlePanel.setOpaque(false);
         titlePanel.add(title);
         titlePanel.add(Box.createVerticalStrut(8));
@@ -78,56 +93,66 @@ public class SearchRecipesView extends JPanel {
 
         // Search controls
 
-        ingredientBox = new JComboBox<>();
-        ingredientBox.setFont(new Font("Arial", Font.PLAIN, 14));
-        ingredientBox.setPreferredSize(new Dimension(200, 42));
-
         JButton refreshButton = new JButton("Refresh");
         refreshButton.setBackground(new Color(0xEDF1E9));
         refreshButton.setForeground(new Color(0x244B3B));
-        refreshButton.setPreferredSize(new Dimension(100, 42));
+        refreshButton.setPreferredSize(
+                new Dimension(100, 42));
 
         JButton searchButton = new JButton("Search Recipes");
         searchButton.setBackground(new Color(0x47775B));
         searchButton.setForeground(Color.WHITE);
         searchButton.setFont(new Font("Arial", Font.BOLD, 14));
-        searchButton.setPreferredSize(new Dimension(160, 42));
+        searchButton.setPreferredSize(
+                new Dimension(160, 42));
 
-        JLabel searchTitle = new JLabel("What's in your pantry?");
+        JButton clearButton = new JButton("Clear");
+        clearButton.setBackground(UITheme.SIDEBAR_BG);
+        clearButton.setForeground(UITheme.TEXT_PRIMARY);
+
+        clearButton.setPreferredSize(
+                new Dimension(80, 42));
+
+        clearButton.addActionListener(event ->
+                ingredientSelectionPanel.clearSelection());
+
+        JLabel searchTitle =
+                new JLabel("What's in your pantry?");
+
         searchTitle.setFont(new Font("Arial", Font.BOLD, 18));
         searchTitle.setForeground(new Color(0x244B3B));
 
         JLabel ingredientLabel = new JLabel(
-                "Choose an ingredient to get started.");
-        ingredientLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+                "Select one or more ingredients.");
+
+        ingredientLabel.setFont(
+                new Font("Arial", Font.PLAIN, 13));
+
         ingredientLabel.setForeground(new Color(0x65766A));
 
         JPanel searchLabels = new JPanel();
+
         searchLabels.setLayout(
                 new BoxLayout(searchLabels, BoxLayout.Y_AXIS));
+
         searchLabels.setOpaque(false);
         searchLabels.add(searchTitle);
         searchLabels.add(Box.createVerticalStrut(8));
         searchLabels.add(ingredientLabel);
 
-        JPanel searchRow = new JPanel(new BorderLayout(12, 0));
+        JPanel searchRow =
+                new JPanel(new BorderLayout(12, 0));
+
         searchRow.setOpaque(false);
-        ingredientChips.setOpaque(false);
 
-        JScrollPane chipScroll = new JScrollPane(ingredientChips);
-        chipScroll.setBorder(BorderFactory.createEmptyBorder());
-        chipScroll.setVerticalScrollBarPolicy(
-                ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
-        chipScroll.setHorizontalScrollBarPolicy(
-                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-        chipScroll.getViewport().setBackground(UITheme.CARD_BG);
-        chipScroll.setPreferredSize(new Dimension(400, 60));
-
-        searchRow.add(chipScroll, BorderLayout.CENTER);
+        searchRow.add(
+                ingredientSelectionPanel, BorderLayout.CENTER);
 
         JPanel buttons = new JPanel(
                 new FlowLayout(FlowLayout.RIGHT, 8, 0));
+
         buttons.setOpaque(false);
+        buttons.add(clearButton);
         buttons.add(refreshButton);
         buttons.add(searchButton);
 
@@ -135,75 +160,107 @@ public class SearchRecipesView extends JPanel {
         selectionLabel.setForeground(UITheme.TEXT_SECONDARY);
 
         JPanel searchFooter = new JPanel(new BorderLayout());
+
         searchFooter.setOpaque(false);
         searchFooter.add(selectionLabel, BorderLayout.WEST);
         searchFooter.add(buttons, BorderLayout.EAST);
 
         searchRow.add(searchFooter, BorderLayout.SOUTH);
 
-        JPanel controls = new JPanel(new BorderLayout(0, 15));
+        JPanel controls =
+                new JPanel(new BorderLayout(0, 15));
+
         controls.setBackground(Color.WHITE);
+
         controls.setBorder(BorderFactory.createCompoundBorder(
                 new com.formdev.flatlaf.ui.FlatLineBorder(
                         new Insets(0, 0, 0, 0),
                         new Color(0xDCE5DB), 1, 20),
-                BorderFactory.createEmptyBorder(20, 24, 20, 24)));
+                BorderFactory.createEmptyBorder(
+                        20, 24, 20, 24)));
 
         controls.add(searchLabels, BorderLayout.NORTH);
         controls.add(searchRow, BorderLayout.CENTER);
 
-        JPanel header = new JPanel(new BorderLayout(0, 15));
+        JPanel header =
+                new JPanel(new BorderLayout(0, 15));
+
         header.setOpaque(false);
         header.add(titlePanel, BorderLayout.NORTH);
         header.add(controls, BorderLayout.CENTER);
 
-
-
         // Recipe results
 
         resultsLabel = new JLabel("Matching Recipes");
-        resultsLabel.setFont(new Font("Arial", Font.BOLD, 20));
+
+        resultsLabel.setFont(
+                new Font("Arial", Font.BOLD, 20));
+
         resultsLabel.setForeground(new Color(0x244B3B));
 
-        recipeCardsPanel = new JPanel(new GridLayout(0, 3, 16, 16));
+        recipeCardsPanel =
+                new JPanel(new GridLayout(0, 3, 16, 16));
+
         recipeCardsPanel.setBackground(new Color(0xF8F9F5));
 
-        JPanel cardsWrapper = new JPanel(new BorderLayout());
+        JPanel cardsWrapper =
+                new JPanel(new BorderLayout());
+
         cardsWrapper.setOpaque(false);
-        cardsWrapper.add(recipeCardsPanel, BorderLayout.NORTH);
+        cardsWrapper.add(
+                recipeCardsPanel, BorderLayout.NORTH);
 
-        JScrollPane resultsPane = new JScrollPane(cardsWrapper);
-        resultsPane.setBorder(BorderFactory.createEmptyBorder());
-        resultsPane.getViewport().setBackground(new Color(0xF8F9F5));
-        resultsPane.getVerticalScrollBar().setUnitIncrement(16);
+        JScrollPane resultsPane =
+                new JScrollPane(cardsWrapper);
 
-        JPanel resultsSection = new JPanel(new BorderLayout(0, 15));
+        resultsPane.setBorder(
+                BorderFactory.createEmptyBorder());
+
+        resultsPane.getViewport()
+                .setBackground(new Color(0xF8F9F5));
+
+        resultsPane.getVerticalScrollBar()
+                .setUnitIncrement(16);
+
+        JPanel resultsSection =
+                new JPanel(new BorderLayout(0, 15));
+
         resultsSection.setOpaque(false);
-        resultsSection.add(resultsLabel, BorderLayout.NORTH);
-        resultsSection.add(resultsPane, BorderLayout.CENTER);
-        resultsSection.setPreferredSize(new Dimension(520, 400));
 
-        // Recipe details
+        resultsSection.add(
+                resultsLabel, BorderLayout.NORTH);
+
+        resultsSection.add(
+                resultsPane, BorderLayout.CENTER);
+
+        resultsSection.setPreferredSize(
+                new Dimension(520, 400));
 
         // Recipe hero card
 
         RoundedPanel hero = new RoundedPanel();
+
         hero.setLayout(new BorderLayout(24, 0));
+
         hero.setBorder(BorderFactory.createEmptyBorder(
                 18, 18, 18, 24));
 
         detailImageHost.setOpaque(false);
+
         detailImageHost.setPreferredSize(
                 new Dimension(180, 180));
 
         hero.add(detailImageHost, BorderLayout.WEST);
 
         JPanel heroText = new JPanel();
+
         heroText.setOpaque(false);
+
         heroText.setLayout(
                 new BoxLayout(heroText, BoxLayout.Y_AXIS));
 
         JLabel eyebrow = new JLabel("RECIPE DETAILS");
+
         eyebrow.setFont(UITheme.SMALL_FONT);
         eyebrow.setForeground(UITheme.TEXT_SECONDARY);
 
@@ -226,6 +283,7 @@ public class SearchRecipesView extends JPanel {
         // Ingredients card
 
         ingredientRows.setOpaque(false);
+
         ingredientRows.setLayout(
                 new BoxLayout(ingredientRows, BoxLayout.Y_AXIS));
 
@@ -233,6 +291,7 @@ public class SearchRecipesView extends JPanel {
                 new JScrollPane(ingredientRows);
 
         ingredientScroll.setBorder(null);
+
         ingredientScroll.getViewport()
                 .setBackground(UITheme.CARD_BG);
 
@@ -251,18 +310,21 @@ public class SearchRecipesView extends JPanel {
         // Instructions card
 
         detailsArea = new JTextArea();
+
         detailsArea.setEditable(false);
         detailsArea.setLineWrap(true);
         detailsArea.setWrapStyleWord(true);
         detailsArea.setFont(UITheme.BODY_FONT);
         detailsArea.setForeground(UITheme.TEXT_PRIMARY);
         detailsArea.setBackground(UITheme.CARD_BG);
+
         detailsArea.setMargin(new Insets(8, 4, 12, 8));
 
         JScrollPane detailsPane =
                 new JScrollPane(detailsArea);
 
         detailsPane.setBorder(null);
+
         detailsPane.getVerticalScrollBar()
                 .setUnitIncrement(16);
 
@@ -288,21 +350,30 @@ public class SearchRecipesView extends JPanel {
 
         // Main content
 
-        JButton backButton = new JButton("← Back to Recipes");
+        JButton backButton =
+                new JButton("← Back to Recipes");
+
         backButton.setFont(UITheme.BUTTON_FONT);
         backButton.setBackground(UITheme.SIDEBAR_BG);
         backButton.setForeground(UITheme.TEXT_PRIMARY);
+
         backButton.addActionListener(e ->
                 contentLayout.show(mainContent, "results"));
 
-        JPanel detailPage = new JPanel(new BorderLayout(0, 16));
+        JPanel detailPage =
+                new JPanel(new BorderLayout(0, 16));
+
         detailPage.setOpaque(false);
-        backButton.setPreferredSize(new Dimension(180, 38));
+
+        backButton.setPreferredSize(
+                new Dimension(180, 38));
+
         backButton.putClientProperty(
                 "JButton.buttonType", "roundRect");
 
         JPanel backBar = new JPanel(
                 new FlowLayout(FlowLayout.LEFT, 0, 0));
+
         backBar.setOpaque(false);
         backBar.add(backButton);
 
@@ -310,8 +381,9 @@ public class SearchRecipesView extends JPanel {
         detailPage.add(detailsSection, BorderLayout.CENTER);
 
         mainContent.setOpaque(false);
-        JPanel resultsPage = new JPanel(
-                new BorderLayout(0, 20));
+
+        JPanel resultsPage =
+                new JPanel(new BorderLayout(0, 20));
 
         resultsPage.setOpaque(false);
         resultsPage.add(header, BorderLayout.NORTH);
@@ -330,10 +402,79 @@ public class SearchRecipesView extends JPanel {
         refreshButton.addActionListener(
                 event -> controller.loadPantryIngredients());
 
+
         searchButton.addActionListener(event -> {
+
+            if (searchInProgress) {
+                return;
+            }
+
+            List<String> selected =
+                    ingredientSelectionPanel.getSelectedIngredients();
+
+            if (selected.isEmpty()) {
+                statusLabel.setForeground(Color.RED);
+                statusLabel.setText(
+                        "Please select at least one ingredient.");
+                return;
+            }
+
+            searchInProgress = true;
+
+            searchButton.setEnabled(false);
+            refreshButton.setEnabled(false);
+            clearButton.setEnabled(false);
+
+            searchButton.setText("Searching...");
+
+            statusLabel.setForeground(UITheme.TEXT_SECONDARY);
+            statusLabel.setText("Searching and ranking recipes...");
+
             contentLayout.show(mainContent, "results");
-            controller.searchByIngredient(
-                    (String) ingredientBox.getSelectedItem());
+
+            SwingWorker<Void, Void> worker =
+                    new SwingWorker<>() {
+
+                        @Override
+                        protected Void doInBackground() {
+
+                            controller.searchByIngredients(selected);
+
+                            return null;
+                        }
+
+                        @Override
+                        protected void done() {
+
+                            try {
+                                get();
+
+                            } catch (InterruptedException e) {
+
+                                Thread.currentThread().interrupt();
+
+                                statusLabel.setForeground(Color.RED);
+                                statusLabel.setText("Search interrupted.");
+
+                            } catch (ExecutionException e) {
+
+                                statusLabel.setForeground(Color.RED);
+                                statusLabel.setText("Unable to search for recipes.");
+
+                            } finally {
+
+                                searchInProgress = false;
+
+                                searchButton.setEnabled(true);
+                                refreshButton.setEnabled(true);
+                                clearButton.setEnabled(true);
+
+                                searchButton.setText("Search Recipes");
+                            }
+                        }
+                    };
+
+            worker.execute();
         });
 
         viewModel.addPropertyChangeListener(
@@ -342,82 +483,10 @@ public class SearchRecipesView extends JPanel {
         controller.loadPantryIngredients();
     }
 
-    private void renderIngredientChips() {
-        ingredientChips.removeAll();
-
-        String selected =
-                (String) ingredientBox.getSelectedItem();
-
-        ButtonGroup group = new ButtonGroup();
-
-        for (String ingredient : viewModel.getPantryIngredients()) {
-            JToggleButton chip = new JToggleButton(
-                    IngredientEmojiMapper.emojiFor(ingredient)
-                    + "  " + ingredient);
-
-            chip.setFont(UITheme.BODY_FONT);
-            chip.setForeground(UITheme.TEXT_PRIMARY);
-            chip.setBackground(UITheme.PAGE_BG);
-            chip.setFocusPainted(false);
-            chip.setCursor(Cursor.getPredefinedCursor(
-                    Cursor.HAND_CURSOR));
-
-            chip.putClientProperty(
-                    "JButton.buttonType", "roundRect");
-
-            chip.setBorder(BorderFactory.createEmptyBorder(
-                    12, 18, 12, 18));
-
-            chip.setSelected(ingredient.equals(selected));
-
-            if (chip.isSelected()) {
-                chip.setBackground(UITheme.SELECTED_BG);
-            }
-
-            group.add(chip);
-
-            chip.addActionListener(e -> {
-                ingredientBox.setSelectedItem(ingredient);
-                renderIngredientChips();
-            });
-
-            ingredientChips.add(chip);
-        }
-
-        if (ingredientBox.getItemCount() == 0) {
-            JLabel empty = new JLabel(
-                    "Add ingredients to My Pantry first.");
-            empty.setForeground(UITheme.TEXT_SECONDARY);
-            ingredientChips.add(empty);
-        }
-
-        selectionLabel.setText(selected == null
-                ? "No ingredient selected"
-                : "Selected: " + selected);
-
-        ingredientChips.revalidate();
-        ingredientChips.repaint();
-    }
-
     private void refreshFromViewModel() {
 
-        String selectedIngredient =
-                (String) ingredientBox.getSelectedItem();
-
-        ingredientBox.removeAllItems();
-
-        for (String ingredient : viewModel.getPantryIngredients()) {
-            ingredientBox.addItem(ingredient);
-        }
-
-        if (selectedIngredient != null
-                && viewModel.getPantryIngredients()
-                .contains(selectedIngredient)) {
-
-            ingredientBox.setSelectedItem(selectedIngredient);
-        }
-
-        renderIngredientChips();
+        ingredientSelectionPanel.setIngredients(
+                viewModel.getPantryIngredients());
 
         // Rebuild cards only when results change
 
@@ -434,9 +503,18 @@ public class SearchRecipesView extends JPanel {
                 RecipeCard card = new RecipeCard(
                         summary,
                         () -> {
+
+                            if (searchInProgress) {
+                                return;
+                            }
+
                             renderRecipeDetails(null);
-                            contentLayout.show(mainContent, "details");
-                            controller.selectRecipe(summary.getId());
+
+                            contentLayout.show(
+                                    mainContent, "details");
+
+                            controller.selectRecipe(
+                                    summary.getId());
                         });
 
                 recipeCardsPanel.add(card);
@@ -456,13 +534,16 @@ public class SearchRecipesView extends JPanel {
     }
 
     private RoundedPanel createDetailCard(String title) {
+
         RoundedPanel card = new RoundedPanel();
 
         card.setLayout(new BorderLayout(0, 16));
+
         card.setBorder(BorderFactory.createEmptyBorder(
                 20, 20, 20, 20));
 
         JLabel heading = new JLabel(title);
+
         heading.setFont(UITheme.SECTION_FONT);
         heading.setForeground(UITheme.TEXT_PRIMARY);
 
@@ -474,17 +555,22 @@ public class SearchRecipesView extends JPanel {
     private void renderRecipeDetails(Recipe recipe) {
 
         if (recipe == null) {
+
             displayedDetailId = null;
+
             detailTitle.setText("Recipe Details");
             ingredientCount.setText("");
             detailsArea.setText("");
+
             detailImageHost.removeAll();
             ingredientRows.removeAll();
 
             detailImageHost.revalidate();
             detailImageHost.repaint();
+
             ingredientRows.revalidate();
             ingredientRows.repaint();
+
             return;
         }
 
@@ -495,15 +581,17 @@ public class SearchRecipesView extends JPanel {
         displayedDetailId = recipe.getId();
 
         detailTitle.setText(recipe.getName());
+
         ingredientCount.setText(
                 recipe.getIngredients().size()
-                + " ingredients");
+                        + " ingredients");
 
-        // Reuse the image from the matching search result.
+        // Reuse the image from the matching search result
 
         detailImageHost.removeAll();
 
         JLabel image = new JLabel();
+
         image.setHorizontalAlignment(SwingConstants.CENTER);
         image.setOpaque(true);
         image.setBackground(UITheme.SIDEBAR_BG);
@@ -512,6 +600,7 @@ public class SearchRecipesView extends JPanel {
         String imageUrl = null;
 
         for (RecipeSummary summary : displayedRecipes) {
+
             if (summary.getId().equals(recipe.getId())) {
                 imageUrl = summary.getImageUrl();
                 break;
@@ -530,7 +619,9 @@ public class SearchRecipesView extends JPanel {
         for (RecipeIngredient ingredient
                 : recipe.getIngredients()) {
 
-            JPanel row = new JPanel(new BorderLayout(12, 0));
+            JPanel row =
+                    new JPanel(new BorderLayout(12, 0));
+
             row.setOpaque(false);
 
             row.setBorder(BorderFactory.createEmptyBorder(
@@ -552,6 +643,7 @@ public class SearchRecipesView extends JPanel {
                     new Dimension(32, 28));
 
             JLabel name = new JLabel(ingredient.getName());
+
             name.setFont(UITheme.BODY_FONT);
             name.setForeground(UITheme.TEXT_PRIMARY);
             name.setToolTipText(ingredient.getName());
@@ -569,22 +661,24 @@ public class SearchRecipesView extends JPanel {
             ingredientRows.add(row);
 
             JSeparator separator = new JSeparator();
+
             separator.setForeground(UITheme.BORDER);
+
             separator.setMaximumSize(
                     new Dimension(Integer.MAX_VALUE, 1));
 
             ingredientRows.add(separator);
         }
 
-        // Keep the original cooking instructions.
+        // Cooking instructions
 
         detailsArea.setText(recipe.getInstructions());
         detailsArea.setCaretPosition(0);
 
         detailImageHost.revalidate();
         detailImageHost.repaint();
+
         ingredientRows.revalidate();
         ingredientRows.repaint();
     }
-
 }
