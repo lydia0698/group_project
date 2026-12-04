@@ -478,10 +478,27 @@ public class ManagePantryView extends JPanel {
                                                        int column) {
             StatusBadge badge;
             if (value instanceof StorageCondition condition) {
-                String text = condition == StorageCondition.REFRIGERATION
+                boolean isRefrigerated =
+                        condition == StorageCondition.REFRIGERATION;
+
+                String text = isRefrigerated
                         ? "Refrigeration"
                         : "Freezing";
-                badge = new StatusBadge(text, StatusBadge.Tone.SUCCESS);
+
+                StatusBadge.Tone tone = isRefrigerated
+                        ? StatusBadge.Tone.SUCCESS
+                        : StatusBadge.Tone.INFO;
+
+                badge = new StatusBadge(text, tone);
+
+                AppIcon.Type iconType = isRefrigerated
+                        ? AppIcon.Type.REFRIGERATOR
+                        : AppIcon.Type.SNOWFLAKE;
+
+                badge.setIcon(new AppIcon(
+                        iconType, 16, badge.getForeground()));
+
+                badge.setIconTextGap(6);
             } else {
                 badge = new StatusBadge("Not set", StatusBadge.Tone.NEUTRAL);
             }
