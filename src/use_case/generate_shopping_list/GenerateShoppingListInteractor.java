@@ -8,7 +8,7 @@ import entity.ShoppingListItem;
 import use_case.pantry.PantryRepository;
 import use_case.recipe.RecipeGateway;
 import use_case.track_expiration.ShelfLifeDataAccessInterface;
-import use_case.track_expiration.ShelfLifeEstimate;
+import entity.ShelfLifeEstimate;
 
 import java.time.Clock;
 import java.time.LocalDate;
