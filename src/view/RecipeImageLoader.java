@@ -41,6 +41,10 @@ public class RecipeImageLoader {
                         return null;
                     }
 
+                    if (width <= 0 || height <= 0) {
+                        return new ImageIcon(image);
+                    }
+
                     Image scaled = image.getScaledInstance(
                             width, height, Image.SCALE_SMOOTH);
 
