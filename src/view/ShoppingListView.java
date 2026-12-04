@@ -54,6 +54,11 @@ public class ShoppingListView extends JPanel {
             "Copy List",
             StyledButton.Variant.SECONDARY);
 
+    private final javax.swing.Timer copyFeedbackTimer =
+            new javax.swing.Timer(
+                    1800,
+                    event -> copyButton.setText("Copy List"));
+
     private final DefaultTableModel tableModel =
             new DefaultTableModel(
                     new String[]{
@@ -102,10 +107,13 @@ public class ShoppingListView extends JPanel {
 
         this.viewModel = viewModel;
         this.searchViewModel = searchViewModel;
+        copyFeedbackTimer.setRepeats(false);
         tableModel.addTableModelListener(event -> {
             if (event.getType()
                     == javax.swing.event.TableModelEvent.UPDATE
                     && event.getColumn() == 4) {
+                copyFeedbackTimer.stop();
+                copyButton.setText("Copy List");
                 refreshPurchaseProgress();
             }
         });
@@ -580,13 +588,12 @@ public class ShoppingListView extends JPanel {
                             new StringSelection(text.toString()),
                             null);
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Shopping list copied.",
-                    "Copy List",
-                    JOptionPane.INFORMATION_MESSAGE);
+            copyButton.setText("Copied ✓");
+            copyFeedbackTimer.restart();
 
         } catch (IllegalStateException | SecurityException exception) {
+            copyFeedbackTimer.stop();
+            copyButton.setText("Copy List");
             JOptionPane.showMessageDialog(
                     this,
                     "Unable to copy the list. Please try again.",
@@ -657,6 +664,8 @@ public class ShoppingListView extends JPanel {
     }
 
     private void refreshFromViewModel() {
+        copyFeedbackTimer.stop();
+        copyButton.setText("Copy List");
         tableModel.setRowCount(0);
 
         for (ShoppingListRow row : viewModel.getRows()) {
