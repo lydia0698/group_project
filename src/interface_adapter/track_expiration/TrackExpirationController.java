@@ -1,7 +1,7 @@
 package interface_adapter.track_expiration;
 
 import entity.StorageCondition;
-import use_case.track_expiration.ShelfLifeEstimate;
+import entity.ShelfLifeEstimate;
 import use_case.track_expiration.TrackExpirationInputBoundary;
 
 import java.time.LocalDate;
@@ -48,5 +48,14 @@ public class TrackExpirationController {
             LocalDate expirationDate) {
 
         interactor.updateExpirationDate(itemId, expirationDate);
+    }
+
+    /**
+     * Requests deletion of an expired ingredient.
+     *
+     * @param itemId the ID of the ingredient to delete
+     */
+    public void deleteExpiredIngredient(String itemId) {
+        interactor.deleteExpiredIngredient(itemId);
     }
 }

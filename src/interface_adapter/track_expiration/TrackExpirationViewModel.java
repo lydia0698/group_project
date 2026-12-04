@@ -1,6 +1,6 @@
 package interface_adapter.track_expiration;
 
-import use_case.track_expiration.ExpirationResult;
+import entity.ExpirationResult;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
