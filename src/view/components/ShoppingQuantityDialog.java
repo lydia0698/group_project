@@ -150,7 +150,7 @@ public final class ShoppingQuantityDialog {
                     "Recipe amount", item.getRequired()));
 
             summary.add(detailRow(
-                    "In pantry", item.getAvailable()));
+                    "Usable stock", item.getAvailable()));
 
             amountField.setFont(UITheme.BODY_FONT);
 
