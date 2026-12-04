@@ -7,7 +7,12 @@ import entity.RecipeIngredient;
 import entity.ShoppingListItem;
 import use_case.pantry.PantryRepository;
 import use_case.recipe.RecipeGateway;
+import use_case.track_expiration.ShelfLifeDataAccessInterface;
+import entity.ShelfLifeEstimate;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Objects;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -22,17 +27,51 @@ public class GenerateShoppingListInteractor
     private final PantryRepository pantryRepository;
     private final RecipeGateway recipeGateway;
     private final GenerateShoppingListOutputBoundary presenter;
+    private final ShelfLifeDataAccessInterface shelfLifeDataAccess;
+    private final Clock clock;
     private final RecipeAmountParser amountParser =
             new RecipeAmountParser();
 
+    // Compatibility constructor: checks stored expiration dates only.
     public GenerateShoppingListInteractor(
             PantryRepository pantryRepository,
             RecipeGateway recipeGateway,
             GenerateShoppingListOutputBoundary presenter) {
 
+        this(
+                pantryRepository,
+                recipeGateway,
+                presenter,
+                null,
+                Clock.systemDefaultZone());
+    }
+
+    public GenerateShoppingListInteractor(
+            PantryRepository pantryRepository,
+            RecipeGateway recipeGateway,
+            GenerateShoppingListOutputBoundary presenter,
+            ShelfLifeDataAccessInterface shelfLifeDataAccess) {
+
+        this(
+                pantryRepository,
+                recipeGateway,
+                presenter,
+                Objects.requireNonNull(shelfLifeDataAccess),
+                Clock.systemDefaultZone());
+    }
+
+    public GenerateShoppingListInteractor(
+            PantryRepository pantryRepository,
+            RecipeGateway recipeGateway,
+            GenerateShoppingListOutputBoundary presenter,
+            ShelfLifeDataAccessInterface shelfLifeDataAccess,
+            Clock clock) {
+
         this.pantryRepository = pantryRepository;
         this.recipeGateway = recipeGateway;
         this.presenter = presenter;
+        this.shelfLifeDataAccess = shelfLifeDataAccess;
+        this.clock = Objects.requireNonNull(clock);
     }
 
     @Override
@@ -144,20 +183,66 @@ public class GenerateShoppingListInteractor
         Map<String, List<IngredientQuantity>> stock =
                 new LinkedHashMap<>();
 
-        for (PantryItem item : pantryRepository.findAll()) {
-            if (item.getQuantity().signum() > 0) {
-                IngredientQuantity quantity =
-                        new IngredientQuantity(
-                                item.getQuantity(), item.getUnit());
+        LocalDate today = LocalDate.now(clock);
 
-                stock.computeIfAbsent(
-                        normalizeName(item.getName()),
-                        key -> new ArrayList<>()
-                ).add(quantity);
+        for (PantryItem item : pantryRepository.findAll()) {
+            if (item.getQuantity().signum() <= 0) {
+                continue;
             }
+
+            LocalDate expirationDate =
+                    resolveExpirationDate(item);
+
+            if (expirationDate != null
+                    && expirationDate.isBefore(today)) {
+                continue;
+            }
+
+            IngredientQuantity quantity =
+                    new IngredientQuantity(
+                            item.getQuantity(),
+                            item.getUnit());
+
+            stock.computeIfAbsent(
+                    normalizeName(item.getName()),
+                    key -> new ArrayList<>()
+            ).add(quantity);
         }
 
         return stock;
+    }
+
+    private LocalDate resolveExpirationDate(PantryItem item) {
+        // An entered expiration date takes priority.
+        if (item.getExpirationDate() != null) {
+            return item.getExpirationDate();
+        }
+
+        if (shelfLifeDataAccess == null
+                || item.getStorageCondition() == null) {
+            return null;
+        }
+
+        Optional<ShelfLifeEstimate> estimate =
+                shelfLifeDataAccess.getShelfLifeEstimate(
+                        item.getName(),
+                        item.getStorageCondition());
+
+        if (estimate.isEmpty()) {
+            return null;
+        }
+
+        ShelfLifeEstimate shelfLife = estimate.get();
+
+        LocalDate referenceDate =
+                shelfLife.getDateBasis()
+                        == ShelfLifeEstimate.DateBasis.PURCHASE_DATE
+                        ? item.getPurchaseDate()
+                        : item.getStorageStartDate();
+
+        return referenceDate == null
+                ? null
+                : referenceDate.plusDays(shelfLife.getDays());
     }
 
     private Optional<ShoppingListItem> calculateItem(

@@ -44,6 +44,9 @@ public class AppBuilder {
         // Shared pantry repository
         PantryRepository repository = new JsonPantryRepository();
 
+        ShelfLifeDataAccessInterface shelfLifeDataAccess =
+                new FoodKeeperDataAccessObject();
+
         // UC1: Manage Pantry
         ManagePantryViewModel pantryViewModel =
                 new ManagePantryViewModel();
@@ -95,7 +98,8 @@ public class AppBuilder {
                 new GenerateShoppingListInteractor(
                         repository,
                         recipeGateway,
-                        shoppingPresenter
+                        shoppingPresenter,
+                        shelfLifeDataAccess
                 );
 
         GenerateShoppingListController shoppingController =
@@ -135,10 +139,6 @@ public class AppBuilder {
 
         TrackExpirationPresenter expirationPresenter =
                 new TrackExpirationPresenter(expirationViewModel);
-
-        // Create FoodKeeper data access
-        ShelfLifeDataAccessInterface shelfLifeDataAccess =
-                new FoodKeeperDataAccessObject();
 
         // Create interactor with three arguments
         TrackExpirationInteractor expirationInteractor =

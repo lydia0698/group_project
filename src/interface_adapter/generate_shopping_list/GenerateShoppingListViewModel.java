@@ -2,9 +2,14 @@ package interface_adapter.generate_shopping_list;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class GenerateShoppingListViewModel {
+
+    public static final String PURCHASES_CHANGED = "purchases";
 
     private String recipeName = "";
     private List<String> missingIngredients = List.of();
@@ -12,6 +17,9 @@ public class GenerateShoppingListViewModel {
     private String message = "";
     private String errorMessage = "";
     private boolean loading = false;
+
+    private final Set<PurchaseKey> purchasedRows =
+            new HashSet<>();
 
     private final PropertyChangeSupport support =
             new PropertyChangeSupport(this);
@@ -40,7 +48,37 @@ public class GenerateShoppingListViewModel {
         return loading;
     }
 
+    public boolean isPurchased(ShoppingListRow row) {
+        return purchasedRows.contains(PurchaseKey.from(row));
+    }
+
+    public void setPurchased(int rowIndex, boolean purchased) {
+        if (rowIndex < 0 || rowIndex >= rows.size()) {
+            return;
+        }
+
+        PurchaseKey key =
+                PurchaseKey.from(rows.get(rowIndex));
+
+        boolean changed = purchased
+                ? purchasedRows.add(key)
+                : purchasedRows.remove(key);
+
+        if (changed) {
+            support.firePropertyChange(
+                    PURCHASES_CHANGED, null, null);
+        }
+    }
+
     public void startLoading() {
+        startLoading(false);
+    }
+
+    public void startLoading(boolean preservePurchases) {
+        if (!preservePurchases) {
+            purchasedRows.clear();
+        }
+
         loading = true;
         recipeName = "";
         missingIngredients = List.of();
@@ -51,20 +89,20 @@ public class GenerateShoppingListViewModel {
         notifyStateChanged();
     }
 
-    // 保留旧方法，兼容现有调用。
     public void setResult(
             String recipeName,
             List<String> missingIngredients,
             String message) {
 
-        List<ShoppingListRow> legacyRows = missingIngredients.stream()
-                .map(text -> new ShoppingListRow(
-                        text,
-                        "Not available",
-                        "Not available",
-                        "Check quantity",
-                        true))
-                .toList();
+        List<ShoppingListRow> legacyRows =
+                missingIngredients.stream()
+                        .map(text -> new ShoppingListRow(
+                                text,
+                                "Not available",
+                                "Not available",
+                                "Check quantity",
+                                true))
+                        .toList();
 
         setResult(
                 recipeName,
@@ -73,7 +111,6 @@ public class GenerateShoppingListViewModel {
                 message);
     }
 
-    // 新方法：同时保存原有列表和表格数据。
     public void setResult(
             String recipeName,
             List<String> missingIngredients,
@@ -82,8 +119,17 @@ public class GenerateShoppingListViewModel {
 
         loading = false;
         this.recipeName = recipeName;
-        this.missingIngredients = List.copyOf(missingIngredients);
+        this.missingIngredients =
+                List.copyOf(missingIngredients);
+
         this.rows = List.copyOf(rows);
+
+        // Keep marks only for rows whose displayed details are unchanged.
+        purchasedRows.retainAll(
+                this.rows.stream()
+                        .map(PurchaseKey::from)
+                        .collect(Collectors.toSet()));
+
         this.message = message;
         errorMessage = "";
 
@@ -91,6 +137,8 @@ public class GenerateShoppingListViewModel {
     }
 
     public void setError(String errorMessage) {
+        purchasedRows.clear();
+
         loading = false;
         recipeName = "";
         missingIngredients = List.of();
@@ -109,5 +157,22 @@ public class GenerateShoppingListViewModel {
 
     private void notifyStateChanged() {
         support.firePropertyChange("state", null, null);
+    }
+
+    private record PurchaseKey(
+            String ingredient,
+            String required,
+            String available,
+            String toBuy,
+            boolean requiresReview) {
+
+        private static PurchaseKey from(ShoppingListRow row) {
+            return new PurchaseKey(
+                    row.getIngredient(),
+                    row.getRequired(),
+                    row.getAvailable(),
+                    row.getToBuy(),
+                    row.requiresReview());
+        }
     }
 }

@@ -150,7 +150,7 @@ public final class ShoppingQuantityDialog {
                     "Recipe amount", item.getRequired()));
 
             summary.add(detailRow(
-                    "In pantry", item.getAvailable()));
+                    "Usable stock", item.getAvailable()));
 
             amountField.setFont(UITheme.BODY_FONT);
 
@@ -217,7 +217,7 @@ public final class ShoppingQuantityDialog {
             add(body, BorderLayout.CENTER);
 
             JLabel note = new JLabel(
-                    "Updating clears purchase checkmarks.");
+                    "Unchanged items keep their checkmarks.");
 
             note.setFont(UITheme.SMALL_FONT);
             note.setForeground(UITheme.TEXT_SECONDARY);

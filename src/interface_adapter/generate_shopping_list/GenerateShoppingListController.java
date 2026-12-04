@@ -21,7 +21,6 @@ public class GenerateShoppingListController {
         this.viewModel = viewModel;
     }
 
-    // Preserve the existing way of generating a shopping list.
     public void generate(String recipeId) {
         generate(recipeId, Map.of());
     }
@@ -30,12 +29,30 @@ public class GenerateShoppingListController {
             String recipeId,
             Map<String, String> confirmedAmounts) {
 
+        generate(recipeId, confirmedAmounts, false);
+    }
+
+    public void confirmQuantity(
+            String recipeId,
+            Map<String, String> confirmedAmounts) {
+
+        generate(recipeId, confirmedAmounts, true);
+    }
+
+    private void generate(
+            String recipeId,
+            Map<String, String> confirmedAmounts,
+            boolean preservePurchases) {
+
         Map<String, String> snapshot =
                 Map.copyOf(confirmedAmounts);
 
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(
-                    () -> generate(recipeId, snapshot));
+                    () -> generate(
+                            recipeId,
+                            snapshot,
+                            preservePurchases));
             return;
         }
 
@@ -48,7 +65,7 @@ public class GenerateShoppingListController {
                         recipeId,
                         snapshot);
 
-        viewModel.startLoading();
+        viewModel.startLoading(preservePurchases);
 
         SwingWorker<Void, Void> worker =
                 new SwingWorker<Void, Void>() {
