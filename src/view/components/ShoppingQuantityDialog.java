@@ -217,7 +217,7 @@ public final class ShoppingQuantityDialog {
             add(body, BorderLayout.CENTER);
 
             JLabel note = new JLabel(
-                    "Updating clears purchase checkmarks.");
+                    "Unchanged items keep their checkmarks.");
 
             note.setFont(UITheme.SMALL_FONT);
             note.setForeground(UITheme.TEXT_SECONDARY);

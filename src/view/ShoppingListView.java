@@ -128,6 +128,17 @@ public class ShoppingListView extends JPanel {
             if (event.getType()
                     == javax.swing.event.TableModelEvent.UPDATE
                     && event.getColumn() == 4) {
+
+                int rowIndex = event.getFirstRow();
+
+                if (rowIndex >= 0
+                        && rowIndex < tableModel.getRowCount()) {
+                    viewModel.setPurchased(
+                            rowIndex,
+                            Boolean.TRUE.equals(
+                                    tableModel.getValueAt(rowIndex, 4)));
+                }
+
                 copyFeedbackTimer.stop();
                 copyButton.setText("Copy List");
                 refreshPurchaseProgress();
@@ -207,8 +218,17 @@ public class ShoppingListView extends JPanel {
         backToListButton.addActionListener(
                 event -> setSearchExpanded(false));
 
-        viewModel.addPropertyChangeListener(
-                event -> refreshFromViewModel());
+        viewModel.addPropertyChangeListener(event -> {
+            if (GenerateShoppingListViewModel.PURCHASES_CHANGED
+                    .equals(event.getPropertyName())) {
+
+                refreshPurchaseProgress();
+                ingredientTable.repaint();
+
+            } else {
+                refreshFromViewModel();
+            }
+        });
 
         searchViewModel.addPropertyChangeListener(
                 event -> refreshFromSearchViewModel());
@@ -625,7 +645,7 @@ public class ShoppingListView extends JPanel {
                             item.getIngredient(),
                             amount);
 
-                    controller.generate(
+                    controller.confirmQuantity(
                             selectedRecipe.id,
                             confirmedAmounts);
                 });
@@ -773,7 +793,7 @@ public class ShoppingListView extends JPanel {
                     row.getRequired(),
                     row.getAvailable(),
                     row.getToBuy(),
-                    false
+                    viewModel.isPurchased(row)
             });
         }
 
