@@ -199,7 +199,7 @@ public class GenerateShoppingListInteractor
             if (parsed.isEmpty()) {
                 return Optional.of(
                         ShoppingListItem.needsReview(
-                                name, recipeAmounts, stock.isEmpty()));
+                                name, recipeAmounts, stock, false));
             }
 
             IngredientQuantity quantity = parsed.get();
@@ -214,7 +214,7 @@ public class GenerateShoppingListInteractor
             } else {
                 return Optional.of(
                         ShoppingListItem.needsReview(
-                                name, recipeAmounts, stock.isEmpty()));
+                                name, recipeAmounts, stock, true));
             }
         }
 
@@ -244,7 +244,7 @@ public class GenerateShoppingListInteractor
         if (hasOtherUnits) {
             return Optional.of(
                     ShoppingListItem.needsReview(
-                            name, recipeAmounts, stock.isEmpty()));
+                            name, recipeAmounts, stock, true));
         }
 
         IngredientQuantity missingQuantity =
@@ -264,6 +264,32 @@ public class GenerateShoppingListInteractor
     }
 
     private String normalizeName(String name) {
-        return name.trim().toLowerCase(Locale.ROOT);
+        String normalized = name.trim()
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("\\s+", " ");
+
+        int lastSpace = normalized.lastIndexOf(' ');
+        String lastWord = normalized.substring(lastSpace + 1);
+
+        String singular = switch (lastWord) {
+            case "tomatoes" -> "tomato";
+            case "potatoes" -> "potato";
+            case "onions" -> "onion";
+            case "carrots" -> "carrot";
+            case "eggs" -> "egg";
+            case "lemons" -> "lemon";
+            case "limes" -> "lime";
+            case "mushrooms" -> "mushroom";
+            case "peppers" -> "pepper";
+            case "cucumbers" -> "cucumber";
+            case "cloves" -> "clove";
+            case "breasts" -> "breast";
+            case "thighs" -> "thigh";
+            case "leaves" -> "leaf";
+            default -> lastWord;
+        };
+
+        return normalized.substring(0, lastSpace + 1)
+                + singular;
     }
 }

@@ -46,13 +46,27 @@ public class GenerateShoppingListPresenter
                         .stream()
                         .anyMatch(amount -> !amount.isBlank());
 
-                String available = noStock
-                        ? "0"
-                        : "Check pantry";
+                String available;
 
-                String toBuy = noStock && hasRecipeAmount
-                        ? recipeAmount
-                        : "Check quantity";
+                if (!item.getPantryQuantities().isEmpty()) {
+                    available = String.join(
+                            " + ",
+                            item.getPantryQuantities().stream()
+                                    .map(this::formatQuantity)
+                                    .toList());
+                } else {
+                    available = noStock ? "0" : "Check pantry";
+                }
+
+                String toBuy;
+
+                if (noStock && hasRecipeAmount) {
+                    toBuy = recipeAmount;
+                } else if (item.hasUnitMismatch()) {
+                    toBuy = "Check units";
+                } else {
+                    toBuy = "Confirm amount";
+                }
 
                 tableRows.add(new ShoppingListRow(
                         item.getName(),
@@ -91,9 +105,8 @@ public class GenerateShoppingListPresenter
                     "Pantry quantities cover all recipe requirements.";
         } else if (hasReviewItems) {
             message =
-                    "Check the marked amounts against your pantry "
-                            + "before shopping. Some quantities "
-                            + "could not be compared.";
+                    "Select a highlighted ingredient to confirm its "
+                            + "amount or check its units.";
         } else {
             message =
                     "The table shows required, available, "
