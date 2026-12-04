@@ -39,7 +39,9 @@ public final class AppIcon implements Icon {
         GRAIN,
         SEASONING,
         DRINK,
-        PACKAGE
+        PACKAGE,
+        REFRIGERATOR,
+        SNOWFLAKE
     }
 
     private final Type type;
@@ -105,6 +107,8 @@ public final class AppIcon implements Icon {
             case SEASONING -> drawSeasoning(g2);
             case DRINK -> drawDrink(g2);
             case PACKAGE -> drawPackage(g2);
+            case REFRIGERATOR -> drawRefrigerator(g2);
+            case SNOWFLAKE -> drawSnowflake(g2);
             default -> throw new IllegalStateException("Unknown icon type: " + type);
         }
     }
@@ -308,5 +312,28 @@ public final class AppIcon implements Icon {
         g.draw(new Line2D.Double(4, 7, 12, 11));
         g.draw(new Line2D.Double(20, 7, 12, 11));
         g.draw(new Line2D.Double(12, 11, 12, 21));
+    }
+    private static void drawRefrigerator(Graphics2D g) {
+        g.draw(new RoundRectangle2D.Double(
+                5, 2, 14, 20, 3, 3));
+
+        g.draw(new Line2D.Double(5, 9, 19, 9));
+
+        g.draw(new Line2D.Double(8, 5, 8, 7));
+        g.draw(new Line2D.Double(8, 12, 8, 16));
+    }
+
+    private static void drawSnowflake(Graphics2D g) {
+        for (int i = 0; i < 6; i++) {
+            Graphics2D arm = (Graphics2D) g.create();
+
+            arm.rotate(Math.toRadians(i * 60), 12, 12);
+
+            arm.draw(new Line2D.Double(12, 12, 12, 2));
+            arm.draw(new Line2D.Double(12, 7, 8, 3));
+            arm.draw(new Line2D.Double(12, 7, 16, 3));
+
+            arm.dispose();
+        }
     }
 }

@@ -14,7 +14,8 @@ public class StatusBadge extends JLabel {
         SUCCESS,
         WARNING,
         ERROR,
-        NEUTRAL
+        NEUTRAL,
+        INFO
     }
 
     public StatusBadge(String text, Tone tone) {
@@ -33,12 +34,25 @@ public class StatusBadge extends JLabel {
 
     private void applyTone(Tone tone) {
         Tone resolved = tone == null ? Tone.NEUTRAL : tone;
+
         switch (resolved) {
-            case SUCCESS -> setColors(new Color(0xE1EFE5), UITheme.SUCCESS);
-            case WARNING -> setColors(new Color(0xFFF0D5), UITheme.WARNING);
-            case ERROR -> setColors(new Color(0xFBE3E3), UITheme.ERROR);
-            case NEUTRAL -> setColors(UITheme.SIDEBAR_BG, UITheme.TEXT_SECONDARY);
-            default -> throw new IllegalStateException("Unknown badge tone: " + resolved);
+            case SUCCESS -> setColors(
+                    new Color(0xE1EFE5), UITheme.SUCCESS);
+
+            case WARNING -> setColors(
+                    new Color(0xFFF0D5), UITheme.WARNING);
+
+            case ERROR -> setColors(
+                    new Color(0xFBE3E3), UITheme.ERROR);
+
+            case NEUTRAL -> setColors(
+                    UITheme.SIDEBAR_BG, UITheme.TEXT_SECONDARY);
+
+            case INFO -> setColors(
+                    new Color(0xE1EEFC), new Color(0x3267A8));
+
+            default -> throw new IllegalStateException(
+                    "Unknown badge tone: " + resolved);
         }
     }
 
