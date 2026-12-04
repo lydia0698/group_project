@@ -272,4 +272,76 @@ public class TrackExpirationInteractor
             );
         }
     }
+
+    /**
+     * Deletes an expired ingredient from the pantry.
+     *
+     * @param itemId the ID of the ingredient to delete
+     */
+    @Override
+    public void deleteExpiredIngredient(String itemId) {
+        if (itemId == null || itemId.isBlank()) {
+            presenter.presentError("Invalid ingredient ID.");
+            return;
+        }
+
+        PantryItem item = repository.findById(itemId);
+
+        if (item == null) {
+            presenter.presentError("Ingredient not found.");
+            return;
+        }
+
+        try {
+            LocalDate expirationDate = item.getExpirationDate();
+
+            // Calculate an estimated expiration date if necessary.
+            if (expirationDate == null
+                    && item.getStorageCondition() != null) {
+
+                Optional<ShelfLifeEstimate> estimate =
+                        shelfLifeDataAccess.getShelfLifeEstimate(
+                                item.getName(),
+                                item.getStorageCondition()
+                        );
+
+                if (estimate.isPresent()) {
+                    ShelfLifeEstimate shelfLife = estimate.get();
+
+                    LocalDate referenceDate;
+
+                    if (shelfLife.getDateBasis()
+                            == ShelfLifeEstimate.DateBasis.PURCHASE_DATE) {
+                        referenceDate = item.getPurchaseDate();
+                    } else {
+                        referenceDate = item.getStorageStartDate();
+                    }
+
+                    if (referenceDate != null) {
+                        expirationDate =
+                                referenceDate.plusDays(shelfLife.getDays());
+                    }
+                }
+            }
+
+            // Only expired ingredients can be deleted through UC4.
+            if (expirationDate == null
+                    || !expirationDate.isBefore(LocalDate.now(clock))) {
+                presenter.presentError(
+                        "Only expired ingredients can be deleted here.");
+                return;
+            }
+
+            repository.deleteById(itemId);
+
+            // Refresh the expiration results after deletion.
+            checkExpiration();
+
+        } catch (RuntimeException exception) {
+            presenter.presentError(
+                    "Unable to delete ingredient: "
+                            + exception.getMessage()
+            );
+        }
+    }
 }

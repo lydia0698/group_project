@@ -49,4 +49,13 @@ public class TrackExpirationController {
 
         interactor.updateExpirationDate(itemId, expirationDate);
     }
+
+    /**
+     * Requests deletion of an expired ingredient.
+     *
+     * @param itemId the ID of the ingredient to delete
+     */
+    public void deleteExpiredIngredient(String itemId) {
+        interactor.deleteExpiredIngredient(itemId);
+    }
 }

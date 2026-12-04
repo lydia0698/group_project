@@ -1,4 +1,3 @@
-
 package view;
 
 import entity.PantryItem;
@@ -7,6 +6,7 @@ import interface_adapter.track_expiration.TrackExpirationViewModel;
 import entity.ExpirationResult;
 import view.components.IngredientEmojiMapper;
 import view.theme.UITheme;
+import view.components.AppIcon;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -706,8 +706,29 @@ public class TrackExpirationView extends JPanel {
             footer.add(editButton);
         }
 
-        card.add(footer, BorderLayout.SOUTH);
+        // Only expired ingredients get a trash bin button.
+        if (result.getStatus()
+                == ExpirationResult.Status.EXPIRED) {
 
+            JButton deleteButton = new JButton(
+                    new AppIcon(AppIcon.Type.DELETE, 18, UITheme.ERROR));
+
+            deleteButton.setToolTipText("Delete expired ingredient");
+            deleteButton.setPreferredSize(new Dimension(34, 34));
+            deleteButton.setFocusPainted(false);
+            deleteButton.setBorderPainted(false);
+            deleteButton.setContentAreaFilled(false);
+            deleteButton.setCursor(
+                    Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+            deleteButton.addActionListener(
+                    e -> confirmDeleteIngredient(item));
+
+            footer.add(Box.createHorizontalStrut(12));
+            footer.add(deleteButton);
+        }
+
+        card.add(footer, BorderLayout.SOUTH);
 
         return card;
     }
@@ -812,6 +833,28 @@ public class TrackExpirationView extends JPanel {
                         JOptionPane.ERROR_MESSAGE
                 );
             }
+        }
+    }
+
+    /**
+     * Asks the user to confirm deletion of an expired ingredient.
+     *
+     * @param item the ingredient to delete
+     */
+    private void confirmDeleteIngredient(PantryItem item) {
+
+        int choice = JOptionPane.showConfirmDialog(
+                this,
+                "Are you sure you want to delete "
+                        + item.getName()
+                        + " from your pantry?",
+                "Delete Expired Ingredient",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+
+        if (choice == JOptionPane.YES_OPTION) {
+            controller.deleteExpiredIngredient(item.getId());
         }
     }
 

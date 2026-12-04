@@ -21,4 +21,11 @@ public interface TrackExpirationInputBoundary {
     );
 
     void updateExpirationDate(String itemId, LocalDate expirationDate);
+
+    /**
+     * Deletes an expired ingredient from the pantry.
+     *
+     * @param itemId the ID of the ingredient to delete
+     */
+    void deleteExpiredIngredient(String itemId);
 }
