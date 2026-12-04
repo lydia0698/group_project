@@ -44,6 +44,9 @@ public class IngredientQuantity {
             case "pc", "pcs", "piece", "pieces" ->
                     normalizedUnit = "pcs";
 
+            case "clove", "cloves" ->
+                    normalizedUnit = "clove";
+
             case "cup", "cups" ->
                     normalizedUnit = "cup";
 

@@ -10,6 +10,9 @@ public class ShoppingListItem {
     private final IngredientQuantity availableQuantity;
     private final IngredientQuantity missingQuantity;
     private final List<String> recipeAmounts;
+    private boolean pantryEmpty = false;
+    private List<IngredientQuantity> pantryQuantities = List.of();
+    private boolean unitMismatch = false;
 
     private ShoppingListItem(
             String name,
@@ -108,6 +111,45 @@ public class ShoppingListItem {
             throw new IllegalArgumentException(
                     "Missing quantity must be positive.");
         }
+    }
+
+    public static ShoppingListItem needsReview(
+            String name,
+            List<String> recipeAmounts,
+            boolean pantryEmpty) {
+
+        ShoppingListItem item = needsReview(name, recipeAmounts);
+        item.pantryEmpty = pantryEmpty;
+        return item;
+    }
+
+    public static ShoppingListItem needsReview(
+            String name,
+            List<String> recipeAmounts,
+            List<IngredientQuantity> pantryQuantities,
+            boolean unitMismatch) {
+
+        ShoppingListItem item = needsReview(
+                name,
+                recipeAmounts,
+                pantryQuantities.isEmpty());
+
+        item.pantryQuantities = List.copyOf(pantryQuantities);
+        item.unitMismatch = unitMismatch;
+
+        return item;
+    }
+
+    public List<IngredientQuantity> getPantryQuantities() {
+        return pantryQuantities;
+    }
+
+    public boolean hasUnitMismatch() {
+        return unitMismatch;
+    }
+
+    public boolean isPantryEmpty() {
+        return pantryEmpty;
     }
 
     public String getName() {
