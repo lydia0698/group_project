@@ -1,4 +1,4 @@
-package use_case.track_expiration;
+package entity;
 
 public class ShelfLifeEstimate {
 

@@ -4,7 +4,7 @@ import entity.StorageCondition;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import use_case.track_expiration.ShelfLifeDataAccessInterface;
-import use_case.track_expiration.ShelfLifeEstimate;
+import entity.ShelfLifeEstimate;
 
 import java.io.IOException;
 import java.io.InputStream;

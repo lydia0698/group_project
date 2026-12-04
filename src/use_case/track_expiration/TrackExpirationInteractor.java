@@ -1,8 +1,10 @@
 package use_case.track_expiration;
 
 import entity.PantryItem;
+import entity.ShelfLifeEstimate;
 import entity.StorageCondition;
 import use_case.pantry.PantryRepository;
+import entity.ExpirationResult;
 
 import java.time.Clock;
 import java.time.LocalDate;

@@ -1,5 +1,6 @@
 package use_case.track_expiration;
 
+import entity.ShelfLifeEstimate;
 import entity.StorageCondition;
 import java.time.LocalDate;
 import java.util.Optional;

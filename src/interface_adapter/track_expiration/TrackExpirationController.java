@@ -1,7 +1,7 @@
 package interface_adapter.track_expiration;
 
 import entity.StorageCondition;
-import use_case.track_expiration.ShelfLifeEstimate;
+import entity.ShelfLifeEstimate;
 import use_case.track_expiration.TrackExpirationInputBoundary;
 
 import java.time.LocalDate;

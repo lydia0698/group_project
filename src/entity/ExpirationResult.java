@@ -1,9 +1,12 @@
-package use_case.track_expiration;
+package entity;
 
-import entity.PantryItem;
 import java.time.LocalDate;
 
+/**
+ * Represents the expiration-check result for one pantry ingredient.
+ */
 public class ExpirationResult {
+
     public enum Status {
         EXPIRED,
         EXPIRING_SOON,
@@ -43,5 +46,4 @@ public class ExpirationResult {
     public Status getStatus() {
         return status;
     }
-
 }
