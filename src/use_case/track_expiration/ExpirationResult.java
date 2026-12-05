@@ -1,4 +1,6 @@
-package entity;
+package use_case.track_expiration;
+
+import entity.PantryItem;
 
 import java.time.LocalDate;
 

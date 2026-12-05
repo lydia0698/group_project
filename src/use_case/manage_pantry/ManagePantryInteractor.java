@@ -1,10 +1,10 @@
-
 package use_case.manage_pantry;
 
 import entity.PantryItem;
 import use_case.pantry.PantryRepository;
 
 import java.util.List;
+import java.time.LocalDate;
 
 public class ManagePantryInteractor implements ManagePantryInputBoundary {
 
@@ -62,14 +62,19 @@ public class ManagePantryInteractor implements ManagePantryInputBoundary {
                 return;
             }
 
+            LocalDate expirationDate = inputData.getExpirationDate();
+
+            if (expirationDate == null) {
+                expirationDate = existing.getExpirationDate();
+            }
+
             PantryItem updated = new PantryItem(
                     existing.getId(),
                     inputData.getName(),
                     inputData.getQuantity(),
                     inputData.getUnit(),
-                    inputData.getExpirationDate()
+                    expirationDate
             );
-
 
             if (inputData.getStorageCondition() != null
                     && inputData.getPurchaseDate() != null) {
@@ -96,7 +101,6 @@ public class ManagePantryInteractor implements ManagePantryInputBoundary {
                 updated.setStorageStartDate(
                         existing.getStorageStartDate());
             }
-
 
             repository.save(updated);
             presentInventory("Item updated successfully");
