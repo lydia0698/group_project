@@ -4,6 +4,7 @@ import use_case.search_shopping_recipes.SearchShoppingRecipesOutputBoundary;
 import use_case.search_shopping_recipes.SearchShoppingRecipesOutputData;
 
 import javax.swing.SwingUtilities;
+import java.util.List;
 
 public class SearchShoppingRecipesPresenter
         implements SearchShoppingRecipesOutputBoundary {
@@ -26,8 +27,17 @@ public class SearchShoppingRecipesPresenter
                 : count + " recipes found. Select one "
                 + "to generate a shopping list.";
 
+        List<ShoppingRecipeOption> options = outputData.getRecipes()
+                .stream()
+                .map(recipe -> new ShoppingRecipeOption(
+                        recipe.getId(),
+                        recipe.getName(),
+                        recipe.getImageUrl()))
+                .toList();
+
         updateViewModel(() -> viewModel.setResults(
-                outputData.getRecipes(), message));
+                options,
+                message));
     }
 
     @Override

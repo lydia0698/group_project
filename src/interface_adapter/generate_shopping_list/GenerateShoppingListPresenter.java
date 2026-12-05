@@ -1,7 +1,7 @@
 package interface_adapter.generate_shopping_list;
 
-import entity.IngredientQuantity;
-import entity.ShoppingListItem;
+import use_case.generate_shopping_list.ShoppingQuantityOutputData;
+import use_case.generate_shopping_list.ShoppingListItemOutputData;
 import use_case.generate_shopping_list.GenerateShoppingListOutputBoundary;
 import use_case.generate_shopping_list.GenerateShoppingListOutputData;
 import java.math.BigDecimal;
@@ -30,7 +30,7 @@ public class GenerateShoppingListPresenter
         List<ShoppingListRow> tableRows = new ArrayList<>();
         boolean hasReviewItems = false;
 
-        for (ShoppingListItem item : outputData.getItems()) {
+        for (ShoppingListItemOutputData item : outputData.getItems()) {
             if (item.requiresReview()) {
                 hasReviewItems = true;
 
@@ -126,7 +126,7 @@ public class GenerateShoppingListPresenter
                 message));
     }
 
-    private String formatQuantity(IngredientQuantity quantity) {
+    private String formatQuantity(ShoppingQuantityOutputData quantity) {
         BigDecimal actual = quantity.getAmount();
 
         BigDecimal displayed = actual.round(
@@ -142,7 +142,7 @@ public class GenerateShoppingListPresenter
                 + quantity.getUnit();
     }
 
-    private String formatRecipeAmounts(ShoppingListItem item) {
+    private String formatRecipeAmounts(ShoppingListItemOutputData item) {
         List<String> amounts = item.getRecipeAmounts()
                 .stream()
                 .map(amount -> amount.isBlank()

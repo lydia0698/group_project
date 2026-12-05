@@ -1,19 +1,18 @@
 package use_case.search_shopping_recipes;
 
-import entity.RecipeSummary;
-
 import java.util.List;
 
-public class SearchShoppingRecipesOutputData {
+public final class SearchShoppingRecipesOutputData {
 
-    private final List<RecipeSummary> recipes;
+    private final List<ShoppingRecipeOutputData> recipes;
 
     public SearchShoppingRecipesOutputData(
-            List<RecipeSummary> recipes) {
+            List<ShoppingRecipeOutputData> recipes) {
+
         this.recipes = List.copyOf(recipes);
     }
 
-    public List<RecipeSummary> getRecipes() {
+    public List<ShoppingRecipeOutputData> getRecipes() {
         return recipes;
     }
 }

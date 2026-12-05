@@ -1,6 +1,6 @@
 package view;
 
-import entity.RecipeSummary;
+import interface_adapter.search_shopping_recipes.ShoppingRecipeOption;
 import interface_adapter.generate_shopping_list.GenerateShoppingListController;
 import interface_adapter.generate_shopping_list.GenerateShoppingListViewModel;
 import interface_adapter.search_shopping_recipes.SearchShoppingRecipesController;
@@ -854,7 +854,7 @@ public class ShoppingListView extends JPanel {
     private void refreshFromSearchViewModel() {
         recipeBox.removeAllItems();
 
-        for (RecipeSummary recipe
+        for (ShoppingRecipeOption recipe
                 : searchViewModel.getRecipes()) {
 
             recipeBox.addItem(

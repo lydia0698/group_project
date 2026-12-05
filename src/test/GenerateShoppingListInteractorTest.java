@@ -4,7 +4,7 @@ import data_access.InMemoryPantryRepository;
 import entity.PantryItem;
 import entity.Recipe;
 import entity.RecipeIngredient;
-import entity.ShoppingListItem;
+import use_case.generate_shopping_list.ShoppingListItemOutputData;
 import use_case.generate_shopping_list.GenerateShoppingListInputData;
 import use_case.generate_shopping_list.GenerateShoppingListInteractor;
 import use_case.generate_shopping_list.GenerateShoppingListOutputBoundary;
@@ -93,7 +93,7 @@ public class GenerateShoppingListInteractorTest {
 
         result = generate(pantry, ingredient("Rice", "1/3 cup"));
 
-        ShoppingListItem rice = result.getItems().get(0);
+        ShoppingListItemOutputData rice = result.getItems().get(0);
 
         expect(
                 !rice.requiresReview()
@@ -364,18 +364,22 @@ public class GenerateShoppingListInteractorTest {
             String name,
             String quantity) {
 
-        ShoppingListItem item = result.getItems().stream()
+        ShoppingListItemOutputData item = result.getItems().stream()
                 .filter(entry -> entry.getName().equals(name))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError(
                         "Missing entry: " + name));
 
+        String actualQuantity = item.getMissingQuantity()
+                .map(value -> value.getAmount()
+                        .stripTrailingZeros()
+                        .toPlainString()
+                        + " " + value.getUnit())
+                .orElse("");
+
         expect(
                 !item.requiresReview()
-                        && item.getMissingQuantity()
-                        .orElseThrow()
-                        .toString()
-                        .equals(quantity),
+                        && actualQuantity.equals(quantity),
                 name + " should be missing " + quantity);
     }
 
@@ -384,7 +388,7 @@ public class GenerateShoppingListInteractorTest {
             String name,
             List<String> recipeAmounts) {
 
-        ShoppingListItem item = result.getItems().stream()
+        ShoppingListItemOutputData item = result.getItems().stream()
                 .filter(entry -> entry.getName().equals(name))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError(
