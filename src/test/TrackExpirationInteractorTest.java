@@ -1,7 +1,7 @@
 package test;
 
 import data_access.InMemoryPantryRepository;
-import entity.ExpirationResult;
+import use_case.track_expiration.ExpirationResult;
 import entity.PantryItem;
 import entity.ShelfLifeEstimate;
 import entity.StorageCondition;

@@ -4,7 +4,6 @@ import entity.PantryItem;
 import entity.ShelfLifeEstimate;
 import entity.StorageCondition;
 import use_case.pantry.PantryRepository;
-import entity.ExpirationResult;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -33,7 +32,6 @@ public class TrackExpirationInteractor
 
     // Find out whether the date should be the purchase
     // date or the storage start date.
-    @Override
     public Optional<ShelfLifeEstimate.DateBasis> getDateBasis(
             String itemId,
             StorageCondition storageCondition) {
@@ -54,7 +52,6 @@ public class TrackExpirationInteractor
     }
 
     // Save the date in the correct field.
-    @Override
     public void updateStorageInfo(
             String itemId,
             StorageCondition storageCondition,
@@ -115,7 +112,6 @@ public class TrackExpirationInteractor
         repository.save(item);
         checkExpiration();
     }
-
 
     @Override
     public void updateExpirationDate(

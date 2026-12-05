@@ -3,7 +3,7 @@ package view;
 import entity.PantryItem;
 import interface_adapter.track_expiration.TrackExpirationController;
 import interface_adapter.track_expiration.TrackExpirationViewModel;
-import entity.ExpirationResult;
+import use_case.track_expiration.ExpirationResult;
 import view.components.IngredientEmojiMapper;
 import view.theme.UITheme;
 import view.components.AppIcon;
