@@ -2,18 +2,22 @@ package interface_adapter.search_shopping_recipes;
 
 import use_case.search_shopping_recipes.SearchShoppingRecipesOutputBoundary;
 import use_case.search_shopping_recipes.SearchShoppingRecipesOutputData;
+import interface_adapter.common.UiExecutor;
 
-import javax.swing.SwingUtilities;
 import java.util.List;
 
 public class SearchShoppingRecipesPresenter
         implements SearchShoppingRecipesOutputBoundary {
 
     private final SearchShoppingRecipesViewModel viewModel;
+    private final UiExecutor uiExecutor;
 
     public SearchShoppingRecipesPresenter(
-            SearchShoppingRecipesViewModel viewModel) {
+            SearchShoppingRecipesViewModel viewModel,
+            UiExecutor uiExecutor) {
+
         this.viewModel = viewModel;
+        this.uiExecutor = uiExecutor;
     }
 
     @Override
@@ -47,10 +51,6 @@ public class SearchShoppingRecipesPresenter
     }
 
     private void updateViewModel(Runnable update) {
-        if (SwingUtilities.isEventDispatchThread()) {
-            update.run();
-        } else {
-            SwingUtilities.invokeLater(update);
-        }
+        uiExecutor.execute(update);
     }
 }

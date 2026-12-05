@@ -1,28 +1,32 @@
 package interface_adapter.search_shopping_recipes;
 
+import interface_adapter.common.BackgroundTaskExecutor;
+import interface_adapter.common.UiExecutor;
 import use_case.search_shopping_recipes.SearchShoppingRecipesInputBoundary;
 import use_case.search_shopping_recipes.SearchShoppingRecipesInputData;
-
-import javax.swing.SwingUtilities;
-import javax.swing.SwingWorker;
-import java.util.concurrent.ExecutionException;
 
 public class SearchShoppingRecipesController {
 
     private final SearchShoppingRecipesInputBoundary interactor;
     private final SearchShoppingRecipesViewModel viewModel;
+    private final UiExecutor uiExecutor;
+    private final BackgroundTaskExecutor backgroundExecutor;
 
     public SearchShoppingRecipesController(
             SearchShoppingRecipesInputBoundary interactor,
-            SearchShoppingRecipesViewModel viewModel) {
+            SearchShoppingRecipesViewModel viewModel,
+            UiExecutor uiExecutor,
+            BackgroundTaskExecutor backgroundExecutor) {
 
         this.interactor = interactor;
         this.viewModel = viewModel;
+        this.uiExecutor = uiExecutor;
+        this.backgroundExecutor = backgroundExecutor;
     }
 
     public void search(String query) {
-        if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(() -> search(query));
+        if (!uiExecutor.isUiThread()) {
+            uiExecutor.execute(() -> search(query));
             return;
         }
 
@@ -30,34 +34,15 @@ public class SearchShoppingRecipesController {
             return;
         }
 
+        SearchShoppingRecipesInputData inputData =
+                new SearchShoppingRecipesInputData(query);
+
         viewModel.startLoading();
 
-        new SwingWorker<Void, Void>() {
-
-            @Override
-            protected Void doInBackground() {
-                interactor.execute(
-                        new SearchShoppingRecipesInputData(query));
-                return null;
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    get();
-
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-
-                    viewModel.setError(
-                            "Recipe search was interrupted.");
-
-                } catch (ExecutionException exception) {
-                    viewModel.setError(
-                            "Unable to search recipes. "
-                                    + "Please try again.");
-                }
-            }
-        }.execute();
+        backgroundExecutor.execute(
+                () -> interactor.execute(inputData),
+                failure -> viewModel.setError(
+                        "Unable to search recipes. "
+                                + "Please try again."));
     }
 }

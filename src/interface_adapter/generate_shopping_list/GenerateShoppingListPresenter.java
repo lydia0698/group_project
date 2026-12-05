@@ -4,10 +4,10 @@ import use_case.generate_shopping_list.ShoppingQuantityOutputData;
 import use_case.generate_shopping_list.ShoppingListItemOutputData;
 import use_case.generate_shopping_list.GenerateShoppingListOutputBoundary;
 import use_case.generate_shopping_list.GenerateShoppingListOutputData;
+import interface_adapter.common.UiExecutor;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
-import javax.swing.SwingUtilities;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,11 +15,14 @@ public class GenerateShoppingListPresenter
         implements GenerateShoppingListOutputBoundary {
 
     private final GenerateShoppingListViewModel viewModel;
+    private final UiExecutor uiExecutor;
 
     public GenerateShoppingListPresenter(
-            GenerateShoppingListViewModel viewModel) {
+            GenerateShoppingListViewModel viewModel,
+            UiExecutor uiExecutor) {
 
         this.viewModel = viewModel;
+        this.uiExecutor = uiExecutor;
     }
 
     @Override
@@ -162,10 +165,6 @@ public class GenerateShoppingListPresenter
     }
 
     private void updateViewModel(Runnable update) {
-        if (SwingUtilities.isEventDispatchThread()) {
-            update.run();
-        } else {
-            SwingUtilities.invokeLater(update);
-        }
+        uiExecutor.execute(update);
     }
 }

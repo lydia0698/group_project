@@ -36,10 +36,17 @@ import interface_adapter.search_recipes.SearchRecipesPresenter;
 import interface_adapter.search_recipes.SearchRecipesViewModel;
 import use_case.search_recipes.SearchRecipesInteractor;
 import view.SearchRecipesView;
+import interface_adapter.common.UiExecutor;
+import view.threading.SwingUiExecutor;
+import interface_adapter.common.BackgroundTaskExecutor;
+import view.threading.SwingBackgroundTaskExecutor;
 
 public class AppBuilder {
 
     public static MainFrame build() {
+        UiExecutor uiExecutor = new SwingUiExecutor();
+        BackgroundTaskExecutor backgroundExecutor =
+                new SwingBackgroundTaskExecutor(uiExecutor);
 
         // Shared pantry repository
         PantryRepository repository = new JsonPantryRepository();
@@ -68,7 +75,9 @@ public class AppBuilder {
                 new GenerateShoppingListViewModel();
 
         GenerateShoppingListPresenter shoppingPresenter =
-                new GenerateShoppingListPresenter(shoppingViewModel);
+                new GenerateShoppingListPresenter(
+                        shoppingViewModel,
+                        uiExecutor);
 
         TheMealDbGateway recipeGateway = new TheMealDbGateway();
 
@@ -104,8 +113,9 @@ public class AppBuilder {
         GenerateShoppingListController shoppingController =
                 new GenerateShoppingListController(
                         shoppingInteractor,
-                        shoppingViewModel
-                );
+                        shoppingViewModel,
+                        uiExecutor,
+                        backgroundExecutor);
 
         // UC3: Search Recipes by Name
         SearchShoppingRecipesViewModel searchViewModel =
@@ -113,7 +123,8 @@ public class AppBuilder {
 
         SearchShoppingRecipesPresenter searchPresenter =
                 new SearchShoppingRecipesPresenter(
-                        searchViewModel);
+                        searchViewModel,
+                        uiExecutor);
 
         SearchShoppingRecipesInteractor searchInteractor =
                 new SearchShoppingRecipesInteractor(
@@ -123,7 +134,9 @@ public class AppBuilder {
         SearchShoppingRecipesController searchController =
                 new SearchShoppingRecipesController(
                         searchInteractor,
-                        searchViewModel);
+                        searchViewModel,
+                        uiExecutor,
+                        backgroundExecutor);
 
         ShoppingListView shoppingView =
                 new ShoppingListView(
