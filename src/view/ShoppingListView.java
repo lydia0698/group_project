@@ -1,7 +1,8 @@
 package view;
 
-import entity.RecipeSummary;
+import interface_adapter.search_shopping_recipes.ShoppingSearchOption;
 import interface_adapter.generate_shopping_list.GenerateShoppingListController;
+import interface_adapter.common.BackgroundTaskExecutor;
 import interface_adapter.generate_shopping_list.GenerateShoppingListViewModel;
 import interface_adapter.search_shopping_recipes.SearchShoppingRecipesController;
 import interface_adapter.search_shopping_recipes.SearchShoppingRecipesViewModel;
@@ -125,12 +126,16 @@ public class ShoppingListView extends JPanel {
     private final JLabel emptyTitle = new JLabel();
     private final JLabel emptyDescription = new JLabel();
 
+    private final BackgroundTaskExecutor backgroundExecutor;
+
     public ShoppingListView(
             GenerateShoppingListController controller,
             GenerateShoppingListViewModel viewModel,
             SearchShoppingRecipesController searchController,
-            SearchShoppingRecipesViewModel searchViewModel) {
+            SearchShoppingRecipesViewModel searchViewModel,
+            BackgroundTaskExecutor backgroundExecutor) {
 
+        this.backgroundExecutor = backgroundExecutor;
         this.viewModel = viewModel;
         this.searchViewModel = searchViewModel;
         copyFeedbackTimer.setRepeats(false);
@@ -198,7 +203,12 @@ public class ShoppingListView extends JPanel {
             if (!isBusy()) {
                 confirmedAmounts.clear();
                 viewModel.setResult("", List.of(), "");
-                searchController.search(queryField.getText());
+                String query = queryField.getText();
+                searchViewModel.startLoading();
+                backgroundExecutor.execute(
+                        () -> searchController.search(query),
+                        failure -> searchViewModel.setError(
+                                "Unable to search recipes. Please try again."));
             }
         });
 
@@ -213,7 +223,13 @@ public class ShoppingListView extends JPanel {
                     (RecipeOption) recipeBox.getSelectedItem();
 
             if (selected != null && !isBusy()) {
-                controller.generate(selected.id, confirmedAmounts);
+                String recipeId = selected.id;
+                Map<String, String> snapshot = Map.copyOf(confirmedAmounts);
+                viewModel.startLoading(false);
+                backgroundExecutor.execute(
+                        () -> controller.generate(recipeId, snapshot),
+                        failure -> viewModel.setError(
+                                "Unable to generate the shopping list. Please try again."));
             }
         });
 
@@ -708,9 +724,13 @@ public class ShoppingListView extends JPanel {
                             item.getIngredient(),
                             amount);
 
-                    controller.confirmQuantity(
-                            selectedRecipe.id,
-                            confirmedAmounts);
+                    String recipeId = selectedRecipe.id;
+                    Map<String, String> snapshot = Map.copyOf(confirmedAmounts);
+                    viewModel.startLoading(true);
+                    backgroundExecutor.execute(
+                            () -> controller.confirmQuantity(recipeId, snapshot),
+                            failure -> viewModel.setError(
+                                    "Unable to generate the shopping list. Please try again."));
                 });
     }
 
@@ -854,7 +874,7 @@ public class ShoppingListView extends JPanel {
     private void refreshFromSearchViewModel() {
         recipeBox.removeAllItems();
 
-        for (RecipeSummary recipe
+        for (ShoppingSearchOption recipe
                 : searchViewModel.getRecipes()) {
 
             recipeBox.addItem(

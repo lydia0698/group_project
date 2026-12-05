@@ -39,7 +39,14 @@ public class SearchShoppingRecipesInteractor
             return;
         }
 
+        List<ShoppingRecipeOutputData> outputRecipes = recipes.stream()
+                .map(recipe -> new ShoppingRecipeOutputData(
+                        recipe.getId(),
+                        recipe.getName(),
+                        recipe.getImageUrl()))
+                .toList();
+
         presenter.presentSuccess(
-                new SearchShoppingRecipesOutputData(recipes));
+                new SearchShoppingRecipesOutputData(outputRecipes));
     }
 }

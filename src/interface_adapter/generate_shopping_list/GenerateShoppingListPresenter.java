@@ -1,13 +1,13 @@
 package interface_adapter.generate_shopping_list;
 
-import entity.IngredientQuantity;
-import entity.ShoppingListItem;
+import use_case.generate_shopping_list.ShoppingQuantityOutputData;
+import use_case.generate_shopping_list.ShoppingListItemOutputData;
 import use_case.generate_shopping_list.GenerateShoppingListOutputBoundary;
 import use_case.generate_shopping_list.GenerateShoppingListOutputData;
+import interface_adapter.common.UiExecutor;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
-import javax.swing.SwingUtilities;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,11 +15,14 @@ public class GenerateShoppingListPresenter
         implements GenerateShoppingListOutputBoundary {
 
     private final GenerateShoppingListViewModel viewModel;
+    private final UiExecutor uiExecutor;
 
     public GenerateShoppingListPresenter(
-            GenerateShoppingListViewModel viewModel) {
+            GenerateShoppingListViewModel viewModel,
+            UiExecutor uiExecutor) {
 
         this.viewModel = viewModel;
+        this.uiExecutor = uiExecutor;
     }
 
     @Override
@@ -30,7 +33,7 @@ public class GenerateShoppingListPresenter
         List<ShoppingListRow> tableRows = new ArrayList<>();
         boolean hasReviewItems = false;
 
-        for (ShoppingListItem item : outputData.getItems()) {
+        for (ShoppingListItemOutputData item : outputData.getItems()) {
             if (item.requiresReview()) {
                 hasReviewItems = true;
 
@@ -126,7 +129,7 @@ public class GenerateShoppingListPresenter
                 message));
     }
 
-    private String formatQuantity(IngredientQuantity quantity) {
+    private String formatQuantity(ShoppingQuantityOutputData quantity) {
         BigDecimal actual = quantity.getAmount();
 
         BigDecimal displayed = actual.round(
@@ -142,7 +145,7 @@ public class GenerateShoppingListPresenter
                 + quantity.getUnit();
     }
 
-    private String formatRecipeAmounts(ShoppingListItem item) {
+    private String formatRecipeAmounts(ShoppingListItemOutputData item) {
         List<String> amounts = item.getRecipeAmounts()
                 .stream()
                 .map(amount -> amount.isBlank()
@@ -162,10 +165,6 @@ public class GenerateShoppingListPresenter
     }
 
     private void updateViewModel(Runnable update) {
-        if (SwingUtilities.isEventDispatchThread()) {
-            update.run();
-        } else {
-            SwingUtilities.invokeLater(update);
-        }
+        uiExecutor.execute(update);
     }
 }
