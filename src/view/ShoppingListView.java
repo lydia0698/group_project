@@ -80,7 +80,7 @@ public class ShoppingListView extends JPanel {
                     new String[]{
                             "Ingredient",
                             "Required",
-                            "Usable stock",
+                            "In pantry",
                             "To buy",
                             "Purchased"
                     },

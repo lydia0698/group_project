@@ -98,8 +98,7 @@ public class AppBuilder {
                 new GenerateShoppingListInteractor(
                         repository,
                         recipeGateway,
-                        shoppingPresenter,
-                        shelfLifeDataAccess
+                        shoppingPresenter
                 );
 
         GenerateShoppingListController shoppingController =
