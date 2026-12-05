@@ -1,12 +1,12 @@
 package interface_adapter.search_shopping_recipes;
 
-public final class ShoppingRecipeOption {
+public final class ShoppingSearchOption {
 
     private final String id;
     private final String name;
     private final String imageUrl;
 
-    public ShoppingRecipeOption(
+    public ShoppingSearchOption(
             String id,
             String name,
             String imageUrl) {

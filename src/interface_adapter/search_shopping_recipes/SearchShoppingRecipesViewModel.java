@@ -6,7 +6,7 @@ import java.util.List;
 
 public class SearchShoppingRecipesViewModel {
 
-    private List<ShoppingRecipeOption> recipes = List.of();
+    private List<ShoppingSearchOption> recipes = List.of();
     private String message = "Search for a recipe by name.";
     private String errorMessage = "";
     private boolean loading;
@@ -14,7 +14,7 @@ public class SearchShoppingRecipesViewModel {
     private final PropertyChangeSupport support =
             new PropertyChangeSupport(this);
 
-    public List<ShoppingRecipeOption> getRecipes() {
+    public List<ShoppingSearchOption> getRecipes() {
         return recipes;
     }
 
@@ -40,7 +40,7 @@ public class SearchShoppingRecipesViewModel {
     }
 
     public void setResults(
-            List<ShoppingRecipeOption> recipes,
+            List<ShoppingSearchOption> recipes,
             String message) {
 
         loading = false;

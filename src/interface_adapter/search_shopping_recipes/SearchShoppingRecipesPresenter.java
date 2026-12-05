@@ -31,9 +31,9 @@ public class SearchShoppingRecipesPresenter
                 : count + " recipes found. Select one "
                 + "to generate a shopping list.";
 
-        List<ShoppingRecipeOption> options = outputData.getRecipes()
+        List<ShoppingSearchOption> options = outputData.getRecipes()
                 .stream()
-                .map(recipe -> new ShoppingRecipeOption(
+                .map(recipe -> new ShoppingSearchOption(
                         recipe.getId(),
                         recipe.getName(),
                         recipe.getImageUrl()))

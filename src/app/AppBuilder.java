@@ -112,10 +112,7 @@ public class AppBuilder {
 
         GenerateShoppingListController shoppingController =
                 new GenerateShoppingListController(
-                        shoppingInteractor,
-                        shoppingViewModel,
-                        uiExecutor,
-                        backgroundExecutor);
+                        shoppingInteractor);
 
         // UC3: Search Recipes by Name
         SearchShoppingRecipesViewModel searchViewModel =
@@ -133,17 +130,15 @@ public class AppBuilder {
 
         SearchShoppingRecipesController searchController =
                 new SearchShoppingRecipesController(
-                        searchInteractor,
-                        searchViewModel,
-                        uiExecutor,
-                        backgroundExecutor);
+                        searchInteractor);
 
         ShoppingListView shoppingView =
                 new ShoppingListView(
                         shoppingController,
                         shoppingViewModel,
                         searchController,
-                        searchViewModel);
+                        searchViewModel,
+                        backgroundExecutor);
 
         // UC4: Track Expiration Dates
         TrackExpirationViewModel expirationViewModel =
