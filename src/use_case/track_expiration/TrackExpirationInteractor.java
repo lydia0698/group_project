@@ -25,20 +25,10 @@ public class TrackExpirationInteractor
             TrackExpirationOutputBoundary presenter,
             ShelfLifeDataAccessInterface shelfLifeDataAccess) {
 
-        this(repository, presenter, shelfLifeDataAccess,
-                Clock.systemDefaultZone());
-    }
-
-    public TrackExpirationInteractor(
-            PantryRepository repository,
-            TrackExpirationOutputBoundary presenter,
-            ShelfLifeDataAccessInterface shelfLifeDataAccess,
-            Clock clock) {
-
         this.repository = repository;
         this.presenter = presenter;
         this.shelfLifeDataAccess = shelfLifeDataAccess;
-        this.clock = clock;
+        this.clock = Clock.systemDefaultZone();
     }
 
     // Find out whether the date should be the purchase
