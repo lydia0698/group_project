@@ -1,6 +1,5 @@
 package use_case.manage_pantry;
 
-import entity.StorageCondition;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -11,7 +10,7 @@ public class ManagePantryInputData {
     private final BigDecimal quantity;
     private final String unit;
     private final LocalDate expirationDate;
-    private final StorageCondition storageCondition;
+    private final String storageCondition;
     private final LocalDate purchaseDate;
     private final LocalDate storageStartDate;
 
@@ -34,7 +33,7 @@ public class ManagePantryInputData {
             BigDecimal quantity,
             String unit,
             LocalDate expirationDate,
-            StorageCondition storageCondition,
+            String storageCondition,
             LocalDate purchaseDate,
             LocalDate storageStartDate) {
 
@@ -68,7 +67,7 @@ public class ManagePantryInputData {
         return expirationDate;
     }
 
-    public StorageCondition getStorageCondition() {
+    public String getStorageCondition() {
         return storageCondition;
     }
 

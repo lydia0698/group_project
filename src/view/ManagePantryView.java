@@ -1,10 +1,9 @@
 
 package view;
 
-import entity.PantryItem;
-import entity.StorageCondition;
 import interface_adapter.manage_pantry.ManagePantryController;
 import interface_adapter.manage_pantry.ManagePantryViewModel;
+import interface_adapter.manage_pantry.PantryItemState;
 import view.components.AppIcon;
 import view.components.IngredientCellRenderer;
 import view.components.PageHeader;
@@ -39,8 +38,8 @@ public class ManagePantryView extends JPanel {
     private final JTextField nameField = new JTextField();
     private final JTextField quantityField = new JTextField();
     private final JSpinner purchaseDateSpinner;
-    private final JComboBox<StorageCondition> storageBox =
-            new JComboBox<>(StorageCondition.values());
+    private final JComboBox<String> storageBox =
+            new JComboBox<>(new String[]{"REFRIGERATION", "FREEZING"});
     private final JLabel formFeedback = new JLabel(" ");
     private boolean submittingAdd;
     private boolean firstInventoryLoad = true;
@@ -349,7 +348,7 @@ public class ManagePantryView extends JPanel {
             controller.addItem(
                     name,
                     quantity,
-                    (StorageCondition) storageBox.getSelectedItem(),
+                    (String) storageBox.getSelectedItem(),
                     purchaseDate);
         } catch (IllegalArgumentException exception) {
             submittingAdd = false;
@@ -372,7 +371,7 @@ public class ManagePantryView extends JPanel {
         formFeedback.setForeground(error ? UITheme.ERROR : UITheme.SUCCESS);
     }
 
-    private String formatQuantity(PantryItem item) {
+    private String formatQuantity(PantryItemState item) {
 
         String quantity = item.getQuantity()
                 .stripTrailingZeros()
@@ -391,7 +390,7 @@ public class ManagePantryView extends JPanel {
     private void refreshTable() {
         tableModel.setRowCount(0);
 
-        for (PantryItem item : viewModel.getItems()) {
+        for (PantryItemState item : viewModel.getItems()) {
             tableModel.addRow(new Object[]{
                     item.getId(),
                     item.getName(),
@@ -410,14 +409,14 @@ public class ManagePantryView extends JPanel {
     }
 
     private void editItemAt(int viewRow) {
-        PantryItem selectedItem = findItemAt(viewRow);
+        PantryItemState selectedItem = findItemAt(viewRow);
         if (selectedItem != null) {
             showItemDialog(selectedItem);
         }
     }
 
     private void deleteItemAt(int viewRow) {
-        PantryItem selectedItem = findItemAt(viewRow);
+        PantryItemState selectedItem = findItemAt(viewRow);
         if (selectedItem == null) {
             return;
         }
@@ -433,13 +432,13 @@ public class ManagePantryView extends JPanel {
         }
     }
 
-    private PantryItem findItemAt(int viewRow) {
+    private PantryItemState findItemAt(int viewRow) {
         if (viewRow < 0 || viewRow >= table.getRowCount()) {
             return null;
         }
         int modelRow = table.convertRowIndexToModel(viewRow);
         String id = tableModel.getValueAt(modelRow, 0).toString();
-        for (PantryItem item : viewModel.getItems()) {
+        for (PantryItemState item : viewModel.getItems()) {
             if (item.getId().equals(id)) {
                 return item;
             }
@@ -477,9 +476,9 @@ public class ManagePantryView extends JPanel {
                                                        int row,
                                                        int column) {
             StatusBadge badge;
-            if (value instanceof StorageCondition condition) {
+            if (value instanceof String condition) {
                 boolean isRefrigerated =
-                        condition == StorageCondition.REFRIGERATION;
+                        "REFRIGERATION".equals(condition);
 
                 String text = isRefrigerated
                         ? "Refrigeration"
@@ -582,7 +581,7 @@ public class ManagePantryView extends JPanel {
     }
 
 
-    private void showItemDialog(PantryItem existingItem) {
+    private void showItemDialog(PantryItemState existingItem) {
 
         boolean editing = existingItem != null;
 
@@ -592,8 +591,8 @@ public class ManagePantryView extends JPanel {
         JTextField quantityField = new JTextField(
                 editing ? formatQuantity(existingItem) : "", 15);
 
-        JComboBox<StorageCondition> storageBox =
-                new JComboBox<>(StorageCondition.values());
+        JComboBox<String> storageBox =
+                new JComboBox<>(new String[]{"REFRIGERATION", "FREEZING"});
 
         if (editing && existingItem.getStorageCondition() != null) {
             storageBox.setSelectedItem(
@@ -653,9 +652,8 @@ public class ManagePantryView extends JPanel {
                             "Purchase date cannot be in the future.");
                 }
 
-                StorageCondition condition =
-                        (StorageCondition)
-                                storageBox.getSelectedItem();
+                String condition =
+                        (String) storageBox.getSelectedItem();
 
                 if (editing) {
                     controller.updateItem(
