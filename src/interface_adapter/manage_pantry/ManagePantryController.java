@@ -3,8 +3,6 @@ package interface_adapter.manage_pantry;
 
 import use_case.manage_pantry.ManagePantryInputBoundary;
 import use_case.manage_pantry.ManagePantryInputData;
-import entity.StorageCondition;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -92,7 +90,7 @@ public class ManagePantryController {
     public void addItem(
             String name,
             String quantityText,
-            StorageCondition storageCondition,
+            String storageCondition,
             LocalDate purchaseDate) {
 
         if (purchaseDate == null) {
@@ -124,7 +122,7 @@ public class ManagePantryController {
             String id,
             String name,
             String quantityText,
-            StorageCondition storageCondition,
+            String storageCondition,
             LocalDate purchaseDate) {
 
         if (purchaseDate == null) {
