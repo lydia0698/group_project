@@ -116,9 +116,14 @@ public class GenerateShoppingListInteractor
                     .ifPresent(items::add);
         }
 
+        List<ShoppingListItemOutputData> outputItems = items.stream()
+                .map(this::toOutputData)
+                .toList();
+
         presenter.presentSuccess(
                 new GenerateShoppingListOutputData(
-                        recipe.getName(), items));
+                        recipe.getName(),
+                        outputItems));
     }
 
     private Map<String, List<RecipeIngredient>> groupIngredients(
@@ -295,5 +300,36 @@ public class GenerateShoppingListInteractor
 
         return normalized.substring(0, lastSpace + 1)
                 + singular;
+    }
+
+    private ShoppingListItemOutputData toOutputData(
+            ShoppingListItem item) {
+
+        return new ShoppingListItemOutputData(
+                item.getName(),
+                item.getRequiredQuantity()
+                        .map(this::toQuantityOutputData)
+                        .orElse(null),
+                item.getAvailableQuantity()
+                        .map(this::toQuantityOutputData)
+                        .orElse(null),
+                item.getMissingQuantity()
+                        .map(this::toQuantityOutputData)
+                        .orElse(null),
+                item.getRecipeAmounts(),
+                item.getPantryQuantities().stream()
+                        .map(this::toQuantityOutputData)
+                        .toList(),
+                item.requiresReview(),
+                item.isPantryEmpty(),
+                item.hasUnitMismatch());
+    }
+
+    private ShoppingQuantityOutputData toQuantityOutputData(
+            IngredientQuantity quantity) {
+
+        return new ShoppingQuantityOutputData(
+                quantity.getAmount(),
+                quantity.getUnit());
     }
 }

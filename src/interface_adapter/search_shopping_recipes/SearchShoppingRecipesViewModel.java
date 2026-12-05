@@ -1,14 +1,12 @@
 package interface_adapter.search_shopping_recipes;
 
-import entity.RecipeSummary;
-
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
 
 public class SearchShoppingRecipesViewModel {
 
-    private List<RecipeSummary> recipes = List.of();
+    private List<ShoppingSearchOption> recipes = List.of();
     private String message = "Search for a recipe by name.";
     private String errorMessage = "";
     private boolean loading;
@@ -16,7 +14,7 @@ public class SearchShoppingRecipesViewModel {
     private final PropertyChangeSupport support =
             new PropertyChangeSupport(this);
 
-    public List<RecipeSummary> getRecipes() {
+    public List<ShoppingSearchOption> getRecipes() {
         return recipes;
     }
 
@@ -42,7 +40,7 @@ public class SearchShoppingRecipesViewModel {
     }
 
     public void setResults(
-            List<RecipeSummary> recipes,
+            List<ShoppingSearchOption> recipes,
             String message) {
 
         loading = false;
