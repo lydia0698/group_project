@@ -1,0 +1,166 @@
+@startuml
+title UC3 - Shopping List: Class Diagram
+
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "Frameworks & Drivers" #DCEEF5 {
+    class ShoppingListView
+    class TheMealDbGateway
+    class JsonPantryRepository
+    class SwingUiExecutor
+    class SwingBackgroundTaskExecutor
+}
+
+package "Interface Adapters" #DDF3DF {
+    class SearchShoppingRecipesController {
+        +search(query : String)
+    }
+
+    class SearchShoppingRecipesPresenter
+    class SearchShoppingRecipesViewModel
+    class ShoppingSearchOption
+
+    class GenerateShoppingListController {
+        +generate(recipeId : String)
+        +generate(recipeId : String, confirmedAmounts : Map)
+        +confirmQuantity(recipeId : String, confirmedAmounts : Map)
+    }
+
+    class GenerateShoppingListPresenter
+    class GenerateShoppingListViewModel
+    class ShoppingListRow
+
+    interface UiExecutor {
+        +isUiThread() : boolean
+        +execute(action : Runnable)
+    }
+
+    interface BackgroundTaskExecutor {
+        +execute(task : Runnable, onFailure : Consumer)
+    }
+}
+
+package "Application Business Rules" #FCE0E5 {
+    interface SearchShoppingRecipesInputBoundary {
+        +execute(inputData : SearchShoppingRecipesInputData)
+    }
+
+    interface SearchShoppingRecipesOutputBoundary {
+        +presentSuccess(outputData : SearchShoppingRecipesOutputData)
+        +presentError(message : String)
+    }
+
+    class SearchShoppingRecipesInteractor
+    class SearchShoppingRecipesInputData
+    class SearchShoppingRecipesOutputData
+    class ShoppingRecipeOutputData
+
+    interface GenerateShoppingListInputBoundary {
+        +execute(inputData : GenerateShoppingListInputData)
+    }
+
+    interface GenerateShoppingListOutputBoundary {
+        +presentSuccess(outputData : GenerateShoppingListOutputData)
+        +presentError(message : String)
+    }
+
+    class GenerateShoppingListInteractor
+    class GenerateShoppingListInputData
+    class GenerateShoppingListOutputData
+    class ShoppingListItemOutputData
+    class ShoppingQuantityOutputData
+    class RecipeAmountParser
+
+    interface RecipeSearchGateway {
+        +searchByName(query : String) : List
+    }
+
+    interface RecipeGateway {
+        +findById(recipeId : String) : Recipe
+    }
+
+    interface PantryRepository {
+        +findAll() : List
+    }
+}
+
+package "Enterprise Business Rules" #FFF3CF {
+    class RecipeSummary
+    class Recipe
+    class RecipeIngredient
+    class PantryItem
+    class ShoppingListItem
+    class IngredientQuantity
+}
+
+ShoppingListView ..> SearchShoppingRecipesController
+ShoppingListView ..> GenerateShoppingListController
+ShoppingListView --> SearchShoppingRecipesViewModel : observes
+ShoppingListView --> GenerateShoppingListViewModel : observes
+ShoppingListView --> BackgroundTaskExecutor
+
+SearchShoppingRecipesController --> SearchShoppingRecipesInputBoundary
+SearchShoppingRecipesController ..> SearchShoppingRecipesInputData
+SearchShoppingRecipesInteractor ..|> SearchShoppingRecipesInputBoundary
+SearchShoppingRecipesInteractor --> RecipeSearchGateway
+SearchShoppingRecipesInteractor --> SearchShoppingRecipesOutputBoundary
+SearchShoppingRecipesInteractor ..> RecipeSummary
+SearchShoppingRecipesInteractor ..> SearchShoppingRecipesOutputData
+
+SearchShoppingRecipesPresenter ..|> SearchShoppingRecipesOutputBoundary
+SearchShoppingRecipesPresenter ..> SearchShoppingRecipesOutputData
+SearchShoppingRecipesPresenter --> SearchShoppingRecipesViewModel
+SearchShoppingRecipesPresenter --> UiExecutor
+SearchShoppingRecipesPresenter ..> ShoppingSearchOption
+SearchShoppingRecipesViewModel --> ShoppingSearchOption
+
+SearchShoppingRecipesOutputData *-- ShoppingRecipeOutputData
+
+GenerateShoppingListController --> GenerateShoppingListInputBoundary
+GenerateShoppingListController ..> GenerateShoppingListInputData
+GenerateShoppingListInteractor ..|> GenerateShoppingListInputBoundary
+GenerateShoppingListInteractor --> RecipeGateway
+GenerateShoppingListInteractor --> PantryRepository
+GenerateShoppingListInteractor --> GenerateShoppingListOutputBoundary
+GenerateShoppingListInteractor --> RecipeAmountParser
+GenerateShoppingListInteractor ..> Recipe
+GenerateShoppingListInteractor ..> PantryItem
+GenerateShoppingListInteractor ..> ShoppingListItem
+GenerateShoppingListInteractor ..> GenerateShoppingListOutputData
+
+GenerateShoppingListPresenter ..|> GenerateShoppingListOutputBoundary
+GenerateShoppingListPresenter ..> GenerateShoppingListOutputData
+GenerateShoppingListPresenter --> GenerateShoppingListViewModel
+GenerateShoppingListPresenter --> UiExecutor
+GenerateShoppingListPresenter ..> ShoppingListRow
+GenerateShoppingListViewModel --> ShoppingListRow
+
+GenerateShoppingListOutputData *-- ShoppingListItemOutputData
+ShoppingListItemOutputData --> ShoppingQuantityOutputData
+
+RecipeAmountParser ..> IngredientQuantity
+Recipe --> RecipeIngredient
+ShoppingListItem --> IngredientQuantity
+
+TheMealDbGateway ..|> RecipeGateway
+TheMealDbGateway ..|> RecipeSearchGateway
+JsonPantryRepository ..|> PantryRepository
+
+SwingUiExecutor ..|> UiExecutor
+SwingBackgroundTaskExecutor ..|> BackgroundTaskExecutor
+SwingBackgroundTaskExecutor --> UiExecutor
+
+note bottom of PantryRepository
+Only findAll() is shown here.
+Other repository operations are omitted.
+end note
+
+note bottom of GenerateShoppingListOutputData
+Output DTOs contain raw values.
+No domain entities cross into presenters.
+end note
+
+@enduml
