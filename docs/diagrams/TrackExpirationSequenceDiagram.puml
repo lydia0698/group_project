@@ -1,0 +1,68 @@
+startuml
+title UC4 - Check Ingredient Expiration Dates
+
+autonumber
+
+actor User
+
+participant TrackExpirationView
+participant TrackExpirationController
+participant TrackExpirationInteractor
+participant JsonPantryRepository
+participant FoodKeeperDataAccessObject
+participant TrackExpirationPresenter
+participant TrackExpirationViewModel
+
+User -> TrackExpirationView : Click Check Expiration
+
+TrackExpirationView -> TrackExpirationController : checkExpiration()
+
+TrackExpirationController -> TrackExpirationInteractor : checkExpiration()
+
+activate TrackExpirationInteractor
+
+TrackExpirationInteractor -> JsonPantryRepository : findAll()
+JsonPantryRepository --> TrackExpirationInteractor : List<PantryItem>
+
+loop For each pantry ingredient
+
+    alt Expiration date already exists
+        TrackExpirationInteractor -> TrackExpirationInteractor : Use existing expiration date
+
+    else Expiration date is missing
+        opt Storage condition is available
+            TrackExpirationInteractor -> FoodKeeperDataAccessObject : getShelfLifeEstimate(name, condition)
+
+            FoodKeeperDataAccessObject --> TrackExpirationInteractor : Optional<ShelfLifeEstimate>
+
+            opt Estimate and reference date are available
+                TrackExpirationInteractor -> TrackExpirationInteractor : Calculate estimated expiration date
+            end
+        end
+    end
+
+    TrackExpirationInteractor -> TrackExpirationInteractor : Determine expiration status
+
+    TrackExpirationInteractor -> TrackExpirationInteractor : Create ExpirationResult
+
+end
+
+TrackExpirationInteractor -> TrackExpirationPresenter : presentExpirationResults(outputData)
+
+deactivate TrackExpirationInteractor
+
+TrackExpirationPresenter -> TrackExpirationViewModel : setResults(outputData.getResults())
+
+TrackExpirationPresenter -> TrackExpirationViewModel : setErrorMessage("")
+
+TrackExpirationViewModel --> TrackExpirationView : results property change
+
+TrackExpirationView -> TrackExpirationViewModel : getResults()
+
+TrackExpirationViewModel --> TrackExpirationView : List<ExpirationResult>
+
+TrackExpirationView -> TrackExpirationView : renderResults()
+
+TrackExpirationView --> User : Display expiration cards
+
+@enduml

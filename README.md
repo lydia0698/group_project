@@ -147,31 +147,44 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 ### Use Case 4: Track Ingredient Expiration Dates
 
-| **Field** | **Description** |
+| Field | Description |
 |---|---|
 | **Name** | Track Ingredient Expiration Dates |
 | **Primary Actor** | User |
-| **Supporting Actor** | Food Shelf-Life Data Source |
-| **Preconditions** | The application is running, and the pantry contains ingredients with recorded purchase dates and storage conditions. |
-| **Trigger** | The user opens the expiration tracking interface. |
-| **Success Outcome** | The system displays ingredients with estimated expiration dates and highlights those that may be close to expiring. |
+| **Supporting Data Source** | USDA FoodKeeper |
+| **Preconditions** | The application is running and the pantry contains ingredients. |
+| **Trigger** | The user clicks the "Check Expiration" button. |
+| **Success Outcome** | The system displays each ingredient's expiration date and status. |
 
 **Main Success Scenario**
 
-1. The user opens the expiration tracking interface.
-2. The system retrieves the pantry ingredients, purchase dates, and storage conditions.
-3. The system retrieves estimated shelf-life information for the ingredients from the food shelf-life data source.
-4. The system calculates estimated expiration dates based on the purchase dates and shelf-life information.
-5. The system compares the estimated expiration dates with the current date.
-6. The system identifies ingredients that may be expired or close to expiring.
-7. The system displays the ingredients with their estimated expiration status.
+1. The user opens the Expiration Tracking page.
+2. The user clicks **Check Expiration**.
+3. The system retrieves ingredients from the pantry repository.
+4. For ingredients with an explicit expiration date, the system uses that date.
+5. For ingredients without an explicit expiration date, the system attempts to estimate one using FoodKeeper shelf-life data, storage condition, and the appropriate reference date.
+6. The system compares expiration dates with the current date.
+7. The system categorizes ingredients as **Expired**, **Expiring Soon**, **No Warning**, or **Unknown**.
+8. The system displays the ingredients grouped by expiration status.
 
 **Extensions**
 
-- **3a.** Shelf-life information is unavailable → The system informs the user that an estimated expiration date cannot be calculated.
-- **3b.** An ingredient is not found in the data source → The system allows the user to enter an expiration date manually.
-- **6a.** No ingredients are close to expiring → The system displays a message indicating that there are no expiration warnings.
+- **5a.** Shelf-life information is unavailable → The ingredient is marked as Unknown.
+- **5b.** A required storage or reference date is missing → The system cannot calculate an estimated expiration date.
+- **7a.** An ingredient has an Unknown status → The user can manually enter an expiration date.
+- **7b.** An ingredient is Expired → The user can click the trash-bin icon to delete it after confirmation.
+- **7c.** The pantry is empty → The system displays a message indicating that no ingredients are available.
+- **7d.** The user searches for an ingredient → The displayed results are filtered by ingredient name.
 
+**Implementation Details**
+
+- `TrackExpirationInteractor` performs the expiration calculations and determines statuses.
+- `PantryRepository` provides access to stored pantry items.
+- `ShelfLifeDataAccessInterface` abstracts shelf-life lookups.
+- `FoodKeeperDataAccessObject` reads shelf-life information from the local `foodkeeper.json` resource.
+- `ExpirationResult` contains the result values passed to the Presenter.
+- `TrackExpirationPresenter` updates the ViewModel.
+- `TrackExpirationView` displays expiration results and provides editing and deletion controls.
 ---
 
 ## Minimal Viable Product (MVP)
@@ -338,46 +351,106 @@ invalid arguments, and concurrent callers. Run its `main` method in IntelliJ.
 
 [PlantUML source](docs/diagrams/uc3-generate-sequence.puml)
 
+### UC4 — Track Ingredient Expiration Dates
+
+#### UML Class Diagram
+
+The following diagram illustrates the Clean Architecture
+structure of UC4, including the View, Controller,
+Interactor, Presenter, ViewModel, and data-access interfaces.
+
+![UC4 Class Diagram](docs/diagrams/uc4-class.png)
+[PlantUML source](docs/diagrams/TrackExpirationUMLClassDiagram.puml)
+
+#### Sequence Diagram
+
+The following sequence diagram shows how the application
+checks ingredient expiration dates, retrieves pantry data,
+estimates missing expiration dates using FoodKeeper,
+and displays the results.
+
+![UC4 Sequence Diagram](docs/diagrams/uc4-sequence.png)
+[PlantUML source](docs/diagrams/TrackExpirationSequenceDiagram.puml)
+
 ---
 
 ## How to Run
 
 ### Prerequisites
 
-- Java JDK 27
+Before running the application, make sure the following are installed:
+
+- Java JDK 21 or later
 - IntelliJ IDEA (Community or Ultimate Edition)
 - Git
-- Internet connection for accessing TheMealDB API
+- Internet connection for retrieving recipes from TheMealDB API
 
 ### Getting Started
 
-1. Make sure Java JDK 27, IntelliJ IDEA, and Git are installed.
-2. Clone the repository using:
-   ```bash
-   git clone https://github.com/lydia0698/group_project.git
-   ```
-3. Open the cloned `group_project` folder in IntelliJ IDEA.
-4. Go to **File → Project Structure → Project**.
-   - Set **Project SDK** to JDK 27.
-   - Set **Language level** to 27 or SDK default.
-5. Under **Project Structure → Modules → Dependencies**, ensure the Module SDK is set to the Project SDK.
-6. Add both JAR files under **File → Project Structure → Modules → Dependencies**:
+**1. Clone the repository**
 
-   - `lib/json-20260814.jar`
-   - `lib/flatlaf-3.6.jar`
+Open a terminal and run:
 
-   Select **+ → JARs or Directories**, choose both files, and click **Apply → OK**.
+```bash
+git clone https://github.com/lydia0698/group_project.git
+```
 
-7. Make sure `resources/foodkeeper.json` is present in the project.
-8. Open `src/Main.java` and click **Run** to launch the Smart Kitchen Assistant.
+**2. Open the project in IntelliJ IDEA**
+
+- Open IntelliJ IDEA.
+- Select **File → Open**.
+- Select the cloned `group_project` folder.
+- Allow IntelliJ to load the project.
+
+**3. Configure the Java SDK**
+
+- Go to **File → Project Structure → Project**.
+- Set **Project SDK** to JDK 21 or later.
+- Set the language level to **SDK default**.
+- Under **Modules → Dependencies**, make sure the Module SDK uses the Project SDK.
+
+**4. Add the required libraries**
+
+This application uses two external JAR libraries:
+
+- `lib/json-20260814.jar` — JSON processing
+- `lib/flatlaf-3.6.jar` — Swing UI styling
+
+To configure these libraries:
+
+1. Go to **File → Project Structure → Modules → Dependencies**.
+2. Click **+ → JARs or Directories**.
+3. Select both JAR files from the `lib` directory.
+4. Make sure their dependency scope is **Compile**.
+5. Click **Apply → OK**.
+
+**5. Verify the FoodKeeper resource**
+
+Make sure the following file exists:
+
+```text
+resources/foodkeeper.json
+```
+
+The application uses this local JSON file to estimate ingredient expiration dates when a user has not entered an explicit expiration date.
+
+**6. Configure and run the application**
+
+1. Open `src/Main.java`.
+2. Click the green Run icon next to `main()`.
+3. If necessary, go to **Run → Edit Configurations** and set the working directory to the root `group_project` folder.
+4. Run `Main.main()`.
+
+The Smart Kitchen Assistant desktop window should appear.
 
 ### Notes
 
-- The application uses TheMealDB API to retrieve recipes, so an internet connection is required for recipe-related features.
-- FoodKeeper data is stored locally in `resources/foodkeeper.json`.
-- Pantry inventory is stored locally in
-  `~/.smart-kitchen-assistant/pantry.json` and is restored when the application
-  is restarted. Each computer user has a separate local pantry file.
+- **Recipe API:** An internet connection is required for features that retrieve recipes from TheMealDB.
+- **FoodKeeper:** Shelf-life estimates use the bundled `resources/foodkeeper.json` file. An internet connection is not required for these local lookups.
+- **Pantry persistence:** Pantry inventory is saved locally to `~/.smart-kitchen-assistant/pantry.json` and restored when the application is restarted.
+- **User-specific data:** Each computer user has a separate pantry data file.
+- **Working directory:** When running the application from IntelliJ, use the project root directory so the FoodKeeper resource fallback path can be resolved.
+- **Project libraries:** Both required JAR files are included in the repository's `lib` directory.
 
 ---
 
