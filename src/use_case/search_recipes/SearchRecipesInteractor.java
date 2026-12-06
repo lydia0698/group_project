@@ -52,17 +52,9 @@ public class SearchRecipesInteractor
     }
 
     @Override
-    public void searchByIngredient(String ingredient) {
+    public void searchByIngredients(SearchRecipesInputData inputData) {
 
-        if (ingredient == null || ingredient.isBlank()) {
-            presenter.presentError("Please select an ingredient.");
-            return;
-        }
-
-        searchByIngredients(List.of(ingredient));
-    }
-
-    public void searchByIngredients(List<String> ingredients) {
+        List<String> ingredients = inputData.ingredients();
 
         if (ingredients == null || ingredients.isEmpty()) {
             presenter.presentError("Please select an ingredient.");
@@ -88,9 +80,16 @@ public class SearchRecipesInteractor
 
             recipes = sortByMatchRate(recipes);
 
+            List<RecipeSummaryOutputData> results = recipes.stream()
+                    .map(recipe -> new RecipeSummaryOutputData(
+                            recipe.getId(),
+                            recipe.getName(),
+                            recipe.getImageUrl()))
+                    .toList();
+
             presenter.presentSearchResults(
                     new SearchRecipesOutputData(
-                            List.of(), recipes, null));
+                            List.of(), results, null));
 
         } catch (IllegalStateException | IllegalArgumentException e) {
 
@@ -187,7 +186,9 @@ public class SearchRecipesInteractor
     }
 
     @Override
-    public void selectRecipe(String recipeId) {
+    public void selectRecipe(SelectRecipeInputData inputData) {
+
+        String recipeId = inputData.recipeId();
 
         if (recipeId == null || recipeId.isBlank()) {
             presenter.presentError("Please select a recipe.");
@@ -203,9 +204,23 @@ public class SearchRecipesInteractor
                 return;
             }
 
+            List<RecipeIngredientOutputData> ingredients =
+                    recipe.getIngredients().stream()
+                            .map(ingredient -> new RecipeIngredientOutputData(
+                                    ingredient.getName(),
+                                    ingredient.getRecipeAmount()))
+                            .toList();
+
+            RecipeDetailsOutputData details =
+                    new RecipeDetailsOutputData(
+                            recipe.getId(),
+                            recipe.getName(),
+                            ingredients,
+                            recipe.getInstructions());
+
             presenter.presentRecipeDetails(
                     new SearchRecipesOutputData(
-                            List.of(), List.of(), recipe));
+                            List.of(), List.of(), details));
 
         } catch (IllegalStateException | IllegalArgumentException e) {
 

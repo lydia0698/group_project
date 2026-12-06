@@ -15,7 +15,17 @@ public class ManagePantryPresenter
 
     @Override
     public void presentSuccess(ManagePantryOutputData data) {
-        viewModel.setItems(data.getItems());
+        viewModel.setItems(data.getItems().stream()
+                .map(item -> new PantryEntryState(
+                        item.getId(),
+                        item.getName(),
+                        item.getQuantity(),
+                        item.getUnit(),
+                        item.getExpirationDate(),
+                        item.getStorageCondition(),
+                        item.getPurchaseDate(),
+                        item.getStorageStartDate()))
+                .toList());
         viewModel.setErrorMessage("");
         viewModel.setMessage(data.getMessage());
     }

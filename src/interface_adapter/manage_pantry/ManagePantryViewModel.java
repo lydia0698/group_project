@@ -1,8 +1,6 @@
 
 package interface_adapter.manage_pantry;
 
-import entity.PantryItem;
-
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.ArrayList;
@@ -10,14 +8,14 @@ import java.util.List;
 
 public class ManagePantryViewModel {
 
-    private List<PantryItem> items = new ArrayList<>();
+    private List<PantryEntryState> items = new ArrayList<>();
     private String message = "";
     private String errorMessage = "";
 
     private final PropertyChangeSupport support =
             new PropertyChangeSupport(this);
 
-    public List<PantryItem> getItems() {
+    public List<PantryEntryState> getItems() {
         return List.copyOf(items);
     }
 
@@ -29,7 +27,7 @@ public class ManagePantryViewModel {
         return errorMessage;
     }
 
-    public void setItems(List<PantryItem> items) {
+    public void setItems(List<PantryEntryState> items) {
         this.items = new ArrayList<>(items);
         support.firePropertyChange("items", null, this.items);
     }

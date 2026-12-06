@@ -1,20 +1,17 @@
 package use_case.search_recipes;
 
-import entity.Recipe;
-import entity.RecipeSummary;
-
 import java.util.List;
 
 public class SearchRecipesOutputData {
 
     private final List<String> pantryIngredients;
-    private final List<RecipeSummary> recipes;
-    private final Recipe selectedRecipe;
+    private final List<RecipeSummaryOutputData> recipes;
+    private final RecipeDetailsOutputData selectedRecipe;
 
     public SearchRecipesOutputData(
             List<String> pantryIngredients,
-            List<RecipeSummary> recipes,
-            Recipe selectedRecipe) {
+            List<RecipeSummaryOutputData> recipes,
+            RecipeDetailsOutputData selectedRecipe) {
 
         this.pantryIngredients = List.copyOf(pantryIngredients);
         this.recipes = List.copyOf(recipes);
@@ -25,11 +22,11 @@ public class SearchRecipesOutputData {
         return pantryIngredients;
     }
 
-    public List<RecipeSummary> getRecipes() {
+    public List<RecipeSummaryOutputData> getRecipes() {
         return recipes;
     }
 
-    public Recipe getSelectedRecipe() {
+    public RecipeDetailsOutputData getSelectedRecipe() {
         return selectedRecipe;
     }
 }

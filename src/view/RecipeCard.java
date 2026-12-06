@@ -1,6 +1,6 @@
 package view;
 
-import entity.RecipeSummary;
+import interface_adapter.search_recipes.SearchRecipesViewModel.RecipeSummaryDisplay;
 import view.components.RoundedPanel;
 import view.theme.UITheme;
 
@@ -10,7 +10,7 @@ import java.awt.geom.RoundRectangle2D;
 
 public class RecipeCard extends RoundedPanel {
 
-    public RecipeCard(RecipeSummary recipe, Runnable onSelect) {
+    public RecipeCard(RecipeSummaryDisplay recipe, Runnable onSelect) {
 
         super(20, UITheme.CARD_BG);
 
@@ -26,9 +26,9 @@ public class RecipeCard extends RoundedPanel {
         imageLabel.setFont(UITheme.SMALL_FONT);
 
         RecipeImageLoader.loadImage(
-                recipe.getImageUrl(), imageLabel, 0, 0);
+                recipe.imageUrl(), imageLabel, 0, 0);
 
-        JTextArea nameLabel = new JTextArea(recipe.getName());
+        JTextArea nameLabel = new JTextArea(recipe.name());
 
         nameLabel.setFont(UITheme.BUTTON_FONT);
         nameLabel.setForeground(UITheme.TEXT_PRIMARY);
@@ -38,7 +38,7 @@ public class RecipeCard extends RoundedPanel {
         nameLabel.setWrapStyleWord(true);
         nameLabel.setOpaque(false);
         nameLabel.setRows(2);
-        nameLabel.setToolTipText(recipe.getName());
+        nameLabel.setToolTipText(recipe.name());
 
         JButton viewButton = new JButton("View Recipe  \u2192");
 

@@ -1,10 +1,11 @@
-
 package use_case.manage_pantry;
 
 import entity.PantryItem;
+import entity.StorageCondition;
 import use_case.pantry.PantryRepository;
 
 import java.util.List;
+import java.time.LocalDate;
 
 public class ManagePantryInteractor implements ManagePantryInputBoundary {
 
@@ -35,7 +36,7 @@ public class ManagePantryInteractor implements ManagePantryInputBoundary {
             );
 
             item.setStorageCondition(
-                    inputData.getStorageCondition());
+                    parseStorageCondition(inputData.getStorageCondition()));
 
             item.setPurchaseDate(
                     inputData.getPurchaseDate());
@@ -62,21 +63,26 @@ public class ManagePantryInteractor implements ManagePantryInputBoundary {
                 return;
             }
 
+            LocalDate expirationDate = inputData.getExpirationDate();
+
+            if (expirationDate == null) {
+                expirationDate = existing.getExpirationDate();
+            }
+
             PantryItem updated = new PantryItem(
                     existing.getId(),
                     inputData.getName(),
                     inputData.getQuantity(),
                     inputData.getUnit(),
-                    inputData.getExpirationDate()
+                    expirationDate
             );
-
 
             if (inputData.getStorageCondition() != null
                     && inputData.getPurchaseDate() != null) {
 
                 // Apply newly entered pantry information.
                 updated.setStorageCondition(
-                        inputData.getStorageCondition());
+                        parseStorageCondition(inputData.getStorageCondition()));
 
                 updated.setPurchaseDate(
                         inputData.getPurchaseDate());
@@ -96,7 +102,6 @@ public class ManagePantryInteractor implements ManagePantryInputBoundary {
                 updated.setStorageStartDate(
                         existing.getStorageStartDate());
             }
-
 
             repository.save(updated);
             presentInventory("Item updated successfully");
@@ -123,11 +128,41 @@ public class ManagePantryInteractor implements ManagePantryInputBoundary {
     }
 
     private void presentInventory(String message) {
-        List<PantryItem> items = repository.findAll();
+        List<ManagePantryItemOutputData> items = repository.findAll().stream()
+                .map(this::toOutputData)
+                .toList();
 
         ManagePantryOutputData outputData =
                 new ManagePantryOutputData(message, items);
 
         presenter.presentSuccess(outputData);
+    }
+
+    private StorageCondition parseStorageCondition(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+
+        try {
+            return StorageCondition.valueOf(value.trim().toUpperCase());
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException(
+                    "Unsupported storage condition: " + value,
+                    exception);
+        }
+    }
+
+    private ManagePantryItemOutputData toOutputData(PantryItem item) {
+        return new ManagePantryItemOutputData(
+                item.getId(),
+                item.getName(),
+                item.getQuantity(),
+                item.getUnit(),
+                item.getExpirationDate(),
+                item.getStorageCondition() == null
+                        ? null
+                        : item.getStorageCondition().name(),
+                item.getPurchaseDate(),
+                item.getStorageStartDate());
     }
 }

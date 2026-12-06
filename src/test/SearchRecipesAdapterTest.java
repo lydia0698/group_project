@@ -1,7 +1,5 @@
 package test;
 
-import entity.Recipe;
-import entity.RecipeSummary;
 import interface_adapter.search_recipes.*;
 import use_case.search_recipes.*;
 
@@ -15,7 +13,17 @@ public class SearchRecipesAdapterTest {
                 new SearchRecipesViewModel();
 
         SearchRecipesPresenter presenter =
-                new SearchRecipesPresenter(viewModel);
+                new SearchRecipesPresenter(
+                        viewModel,
+                        new interface_adapter.common.UiExecutor() {
+                            public boolean isUiThread() {
+                                return true;
+                            }
+
+                            public void execute(Runnable action) {
+                                action.run();
+                            }
+                        });
 
         int[] notifications = {0};
 
@@ -34,37 +42,35 @@ public class SearchRecipesAdapterTest {
                     }
 
                     @Override
-                    public void searchByIngredient(String ingredient) {
+                    public void searchByIngredients(
+                            SearchRecipesInputData inputData) {
+
+                        List<String> ingredients =
+                                inputData.ingredients();
+
+                        boolean matches =
+                                ingredients.equals(List.of("Chicken"))
+                                || (ingredients.contains("Chicken")
+                                && ingredients.contains("Tomato"));
+
                         presenter.presentSearchResults(
                                 new SearchRecipesOutputData(
                                         List.of(),
-                                        ingredient.equals("Chicken")
-                                                ? List.of(new RecipeSummary(
-                                                "123", "Chicken Curry"))
+                                        matches
+                                                ? List.of(new RecipeSummaryOutputData(
+                                                "123", "Chicken Curry", ""))
                                                 : List.of(),
                                         null));
                     }
 
                     @Override
-                    public void searchByIngredients(List<String> ingredients) {
-                        presenter.presentSearchResults(
-                                new SearchRecipesOutputData(
-                                        List.of(),
-                                        ingredients.contains("Chicken")
-                                                && ingredients.contains("Tomato")
-                                                ? List.of(new RecipeSummary(
-                                                "123", "Chicken Curry"))
-                                                : List.of(),
-                                        null));
-                    }
-
-                    @Override
-                    public void selectRecipe(String recipeId) {
+                    public void selectRecipe(SelectRecipeInputData inputData) {
+                        String recipeId = inputData.recipeId();
                         if (recipeId.equals("123")) {
                             presenter.presentRecipeDetails(
                                     new SearchRecipesOutputData(
                                             List.of(), List.of(),
-                                            new Recipe(
+                                            new RecipeDetailsOutputData(
                                                     "123",
                                                     "Chicken Curry",
                                                     List.of(),
@@ -90,7 +96,7 @@ public class SearchRecipesAdapterTest {
 
         check(viewModel.getRecipes().size() == 1
                         && viewModel.getRecipes().get(0)
-                        .getName().equals("Chicken Curry"),
+                        .name().equals("Chicken Curry"),
                 "search results");
 
         // Test 3: Select recipe
@@ -98,7 +104,7 @@ public class SearchRecipesAdapterTest {
 
         check(viewModel.getSelectedRecipe() != null
                         && viewModel.getSelectedRecipe()
-                        .getInstructions().equals("Cook the chicken."),
+                        .instructions().equals("Cook the chicken."),
                 "recipe details");
 
         // Test 4: No matching recipes

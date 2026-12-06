@@ -1,7 +1,5 @@
 package interface_adapter.search_recipes;
 
-import entity.Recipe;
-import entity.RecipeSummary;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
@@ -9,9 +7,32 @@ import java.util.List;
 
 public class SearchRecipesViewModel {
 
+    public record RecipeSummaryDisplay(
+            String id,
+            String name,
+            String imageUrl) {
+    }
+
+    public record RecipeIngredientDisplay(
+            String name,
+            String recipeAmount) {
+    }
+
+    public record RecipeDetailsDisplay(
+            String id,
+            String name,
+            List<RecipeIngredientDisplay> ingredients,
+            String instructions) {
+
+        public RecipeDetailsDisplay {
+            ingredients = List.copyOf(ingredients);
+        }
+    }
+
+
     private List<String> pantryIngredients = List.of();
-    private List<RecipeSummary> recipes = List.of();
-    private Recipe selectedRecipe;
+    private List<RecipeSummaryDisplay> recipes = List.of();
+    private RecipeDetailsDisplay selectedRecipe;
     private String errorMessage = "";
 
     private final PropertyChangeSupport support =
@@ -25,19 +46,19 @@ public class SearchRecipesViewModel {
         this.pantryIngredients = List.copyOf(ingredients);
     }
 
-    public List<RecipeSummary> getRecipes() {
+    public List<RecipeSummaryDisplay> getRecipes() {
         return recipes;
     }
 
-    public void setRecipes(List<RecipeSummary> recipes) {
+    public void setRecipes(List<RecipeSummaryDisplay> recipes) {
         this.recipes = List.copyOf(recipes);
     }
 
-    public Recipe getSelectedRecipe() {
+    public RecipeDetailsDisplay getSelectedRecipe() {
         return selectedRecipe;
     }
 
-    public void setSelectedRecipe(Recipe selectedRecipe) {
+    public void setSelectedRecipe(RecipeDetailsDisplay selectedRecipe) {
         this.selectedRecipe = selectedRecipe;
     }
 

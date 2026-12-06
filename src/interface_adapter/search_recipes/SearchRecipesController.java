@@ -1,6 +1,8 @@
 package interface_adapter.search_recipes;
 
 import use_case.search_recipes.SearchRecipesInputBoundary;
+import use_case.search_recipes.SearchRecipesInputData;
+import use_case.search_recipes.SelectRecipeInputData;
 
 import java.util.List;
 
@@ -18,14 +20,20 @@ public class SearchRecipesController {
     }
 
     public void searchByIngredient(String ingredient) {
-        interactor.searchByIngredient(ingredient);
+        if (ingredient == null || ingredient.isBlank()) {
+            searchByIngredients(List.of());
+        } else {
+            searchByIngredients(List.of(ingredient));
+        }
     }
 
     public void searchByIngredients(List<String> ingredients) {
-        interactor.searchByIngredients(ingredients);
+        interactor.searchByIngredients(
+                new SearchRecipesInputData(ingredients));
     }
 
     public void selectRecipe(String recipeId) {
-        interactor.selectRecipe(recipeId);
+        interactor.selectRecipe(
+                new SelectRecipeInputData(recipeId));
     }
 }

@@ -86,7 +86,7 @@ public class AppBuilder {
                 new SearchRecipesViewModel();
 
         SearchRecipesPresenter recipesPresenter =
-                new SearchRecipesPresenter(recipesViewModel);
+                new SearchRecipesPresenter(recipesViewModel, uiExecutor);
 
         SearchRecipesInteractor recipesInteractor =
                 new SearchRecipesInteractor(
