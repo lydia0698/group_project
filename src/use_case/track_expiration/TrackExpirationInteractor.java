@@ -239,7 +239,10 @@ public class TrackExpirationInteractor
                 }
 
                 results.add(new ExpirationResult(
-                        item,
+                        item.getId(),
+                        item.getName(),
+                        item.getQuantity(),
+                        item.getUnit(),
                         expirationDate,
                         estimated,
                         status

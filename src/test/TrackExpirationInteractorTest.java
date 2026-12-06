@@ -658,7 +658,7 @@ public class TrackExpirationInteractorTest {
         ExpirationResult remaining =
                 context.presenter.output.getResults().get(0);
 
-        assertTrue("20".equals(remaining.getItem().getId()),
+        assertTrue("20".equals(remaining.getItemId()),
                 "Remaining ingredient should be Fresh Apple");
 
         assertTrue(remaining.getStatus()
