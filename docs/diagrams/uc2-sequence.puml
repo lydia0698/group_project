@@ -1,0 +1,54 @@
+@startuml
+title UC2 - Search Recipes by Pantry Ingredients | Sequence Diagram
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 16
+hide footbox
+actor User
+boundary "SearchRecipesView" as V
+control "SearchRecipesController" as C
+control "SearchRecipesInteractor" as I
+participant "TheMealDbGateway" as G
+participant "TheMealDB API" as API
+database "PantryRepository" as R
+control "SearchRecipesPresenter" as P
+participant "SearchRecipesViewModel" as M
+User -> V : Select ingredients and click Search
+note over V,C : SwingWorker: background execution
+V -> C : searchByIngredients(selected)
+C -> I : searchByIngredients(new SearchRecipesInputData)
+I -> I : Validate and deduplicate ingredients
+alt Valid ingredients
+  loop Each selected ingredient (stop if no common recipes)
+    I -> G : searchByIngredient(ingredient)
+    G -> API : GET filter.php?i=ingredient
+    API --> G : JSON response
+    G --> I : List<RecipeSummary>
+    I -> I : Intersect matching recipe IDs
+  end
+  opt More than one matching recipe
+    I -> R : findAll()
+    R --> I : List<PantryItem>
+    loop Each matching recipe
+      I -> G : findById(recipeId)
+      G -> API : GET lookup.php?i=recipeId
+      API --> G : JSON response
+      G --> I : Recipe
+      I -> I : Calculate match rate
+    end
+    I -> I : Sort recipes by match rate
+  end
+  I -> P : presentSearchResults(outputData)
+  note over P,M : UiExecutor: update on UI thread
+  P -> M : setRecipes() / clear selected recipe
+  P -> M : Set status or no-results message
+else Invalid ingredients
+  I -> P : presentError(message)
+  P -> M : setSelectedRecipe(null) / setErrorMessage(message)
+end
+P -> M : firePropertyChanged()
+M --> V : Property change notification
+V -> V : refreshFromViewModel()
+V --> User : Display recipe cards or status
+@enduml
