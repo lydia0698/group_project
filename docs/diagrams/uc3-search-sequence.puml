@@ -1,0 +1,62 @@
+@startuml
+title UC3 - Search Recipes by Name
+
+autonumber
+hide footbox
+
+actor User
+participant ShoppingListView as View
+participant SearchShoppingRecipesViewModel as VM
+participant SwingBackgroundTaskExecutor as Tasks
+participant SearchShoppingRecipesController as Controller
+participant SearchShoppingRecipesInteractor as Interactor
+participant TheMealDbGateway as DAO
+participant "TheMealDB API" as API
+participant SearchShoppingRecipesPresenter as Presenter
+participant SwingUiExecutor as UI
+
+User -> View : Enter name and click Search
+View -> VM : startLoading()
+VM --> View : Property change notification
+View -> Tasks : execute(search task, failure handler)
+
+group Background thread
+    Tasks -> Controller : search(query)
+    Controller -> Controller : Create InputData
+    Controller -> Interactor : execute(inputData)\nvia Input Boundary
+
+    alt Blank query
+        Interactor -> Presenter : presentError(message)\nvia Output Boundary
+        Presenter -> UI : execute(update)
+        UI -> VM : setError(message)
+    else Valid query
+        Interactor -> DAO : searchByName(query)\nvia RecipeSearchGateway
+        DAO -> API : GET search.php?s=query
+
+        alt Request succeeds
+            API --> DAO : JSON response
+            DAO --> Interactor : List<RecipeSummary>
+            Interactor -> Interactor : Convert entities to output DTOs
+            Interactor -> Presenter : presentSuccess(outputData)
+            Presenter -> Presenter : Create ShoppingSearchOption list
+            Presenter -> UI : execute(update)
+            UI -> VM : setResults(options, message)
+        else Request fails
+            API --> DAO : Failure
+            DAO --> Interactor : IllegalStateException
+            Interactor -> Presenter : presentError(message)
+            Presenter -> UI : execute(update)
+            UI -> VM : setError(message)
+        end
+    end
+end
+
+note over UI, VM
+ViewModel updates run on the Swing EDT.
+end note
+
+VM --> View : Property change notification
+View -> VM : Read display state
+View --> User : Show results or feedback
+
+@enduml

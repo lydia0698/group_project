@@ -1,0 +1,102 @@
+@startuml
+title UC3 - Generate Shopping List and Confirm Quantity
+
+autonumber
+hide footbox
+
+actor User
+participant ShoppingListView as View
+participant ShoppingQuantityDialog as Dialog
+participant GenerateShoppingListViewModel as VM
+participant SwingBackgroundTaskExecutor as Tasks
+participant GenerateShoppingListController as Controller
+participant GenerateShoppingListInteractor as Interactor
+participant TheMealDbGateway as DAO
+participant "TheMealDB API" as API
+participant "repository : PantryRepository" as Pantry
+participant RecipeAmountParser as Parser
+participant GenerateShoppingListPresenter as Presenter
+participant SwingUiExecutor as UI
+
+User -> View : Select recipe and click Generate
+View -> View : Snapshot recipe ID and confirmed amounts
+View -> VM : startLoading(false)
+View -> Tasks : execute(generation task, failure handler)
+
+group Background thread
+    Tasks -> Controller : generate(recipeId, confirmedAmounts)
+    Controller -> Controller : Create InputData
+    Controller -> Interactor : execute(inputData)\nvia Input Boundary
+
+    Interactor -> DAO : findById(recipeId)\nvia RecipeGateway
+    DAO -> API : GET lookup.php?i=recipeId
+
+    alt Recipe retrieval fails
+        API --> DAO : Failure
+        DAO --> Interactor : IllegalStateException
+        Interactor -> Presenter : presentError(message)
+        Presenter -> UI : execute(update)
+        UI -> VM : setError(message)
+    else Recipe retrieved
+        API --> DAO : JSON response
+        DAO --> Interactor : Recipe entity
+
+        Interactor -> Interactor : Group ingredient names\nand validate confirmed amounts
+        Interactor -> Pantry : findAll()
+        Pantry --> Interactor : List<PantryItem>
+        Interactor -> Interactor : Collect positive stock quantities
+
+        loop Each ingredient group
+            Interactor -> Parser : parse(amount)
+            Parser --> Interactor : Optional<IngredientQuantity>
+
+            alt Amounts and units are comparable
+                Interactor -> Interactor : Calculate required minus available
+                note right of Interactor
+                    Omit ingredients already covered.
+                    Add positive shortages.
+                end note
+            else Manual review needed
+                Interactor -> Interactor : Preserve raw amounts,\nstock values and review flags
+            end
+        end
+
+        Interactor -> Interactor : Convert entities into output DTOs
+        Interactor -> Presenter : presentSuccess(outputData)\nvia Output Boundary
+        Presenter -> Presenter : Format values into ShoppingListRow list
+        Presenter -> UI : execute(update)
+        UI -> VM : setResult(name, descriptions, rows, message)
+    end
+end
+
+VM --> View : Property change notification
+View --> User : Show shopping list or feedback
+
+opt Confirm an uncertain quantity
+    User -> View : Select row and click Confirm Quantity
+    View -> Dialog : show(parent, row)
+    User -> Dialog : Enter total required quantity and unit
+    Dialog --> View : Confirmed amount
+
+    View -> View : Store confirmed amount and take snapshot
+    View -> VM : startLoading(true)
+    View -> Tasks : execute(confirmation task, failure handler)
+    Tasks -> Controller : confirmQuantity(recipeId, confirmedAmounts)
+    Controller -> Controller : generate(recipeId, confirmedAmounts)
+    Controller -> Interactor : execute(new inputData)
+
+    ref over Interactor, UI
+        Repeat recipe lookup, shortage calculation,
+        DTO conversion and presentation.
+    end ref
+
+    note over VM
+        Keep purchase checkmarks
+        only for unchanged rows.
+    end note
+
+    VM --> View : Property change notification
+    View --> User : Show updated shopping list
+end
+
+@enduml

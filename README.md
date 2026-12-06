@@ -1,8 +1,9 @@
-# Project Name
+# Smart Kitchen Assistant
 
 ## Team Information
 
 ### Team Members
+
 - Yaxuan Yu
 - Xinyi Lu
 - Yudong Zhang
@@ -14,14 +15,13 @@
 
 ### Domain
 
-Smart Kitchen Assistant is a Java desktop application designed to help users manage their kitchen ingredients, plan meals, and organize grocery shopping. 
+Smart Kitchen Assistant is a Java desktop application designed to help users manage their kitchen ingredients, plan meals, and organize grocery shopping.
 
 Users can add, edit, and remove ingredients from their pantry, including quantities and expiration dates. The application uses an external recipe API to suggest meals based on available ingredients, helping users decide what to cook.
 
-Users can also generate shopping lists based on missing ingredients required for their planned meals. Additionally, the application highlights ingredients that are close to expiring to help reduce food waste.
- 
-The goal of Smart Kitchen Assistant is to make everyday cooking and grocery shopping easier, more organized, and more efficient.
+Users can search for a recipe by name and generate a shopping list of missing or insufficient ingredients by comparing the recipe requirements with their pantry quantities. Additionally, the application highlights ingredients that are close to expiring to help reduce food waste.
 
+The goal of Smart Kitchen Assistant is to make everyday cooking and grocery shopping easier, more organized, and more efficient.
 
 ---
 
@@ -37,7 +37,7 @@ As a user, I want to search for recipes based on the ingredients I already have,
 
 ### User Story 3: Generate a Shopping List
 
-As a user, I want to see which ingredients for my selected recipe are missing from my pantry, so that I know what to look for when I shop.
+As a user, I want to search for a recipe by name and see which ingredients I need to buy after comparing the recipe requirements with my pantry quantities, so that I can prepare for grocery shopping.
 
 ### User Story 4: Track Ingredient Expiration Dates
 
@@ -48,6 +48,7 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 ## Use Cases
 
 ### Use Case 1
+
 | Field | Description |
 |---|---|
 | **Name** | Manage Pantry Inventory |
@@ -74,8 +75,8 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 ---
 
-
 ### Use Case 2
+
 | Field | Description |
 |---|---|
 | **Name** | Find Recipes Based on Available Ingredients |
@@ -104,32 +105,43 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 ---
 
-### Use Case 3
+### Use Case 3: Generate a Shopping List
 
-| Field | Description |
+| **Field** | **Description** |
 |---|---|
 | **Name** | Generate a Shopping List |
 | **Primary Actor** | User |
-| **Preconditions** | The application is running, and the user has selected a recipe. |
-| **Trigger** | The user requests to view missing ingredients for the selected recipe. |
-| **Success Outcome** | The system displays a list of ingredients required by the selected recipe that are missing from the user's pantry. |
+| **Supporting Actor** | External Recipe API |
+| **Preconditions** | The application is running. The pantry may be empty. |
+| **Trigger** | The user searches for a recipe on the Shopping List page. |
+| **Success Outcome** | The system displays a shopping list of missing or insufficient ingredients, showing the required quantity, pantry quantity, and quantity to buy where these can be calculated. Amounts requiring confirmation are clearly marked. |
 
 **Main Success Scenario**
 
-1. The user selects a recipe.
-2. The user requests to view the missing ingredients.
-3. The system retrieves the required ingredients for the selected recipe from the external recipe API or previously retrieved recipe data.
-4. The system retrieves the current pantry inventory.
-5. The system compares the required ingredients with the available pantry ingredients.
-6. The system identifies the ingredients missing from the pantry.
-7. The system displays the list of missing ingredients.
+1. The user opens the Shopping List page and enters a recipe name.
+2. The system searches for recipes and displays matching results.
+3. The user selects a recipe and requests a shopping list.
+4. The system retrieves the selected recipe's ingredients and required amounts.
+5. The system retrieves the current pantry inventory.
+6. The system matches ingredients and compares quantities using compatible units, converting supported units where necessary.
+7. The system identifies missing ingredients and calculates shortages. Ingredients fully covered by the pantry are omitted.
+8. The system displays the shopping list in a table with Ingredient, Required, In pantry, To buy, and Purchased columns.
 
 **Extensions**
 
-- **3a.** The API is unavailable and recipe information is not already stored → The system displays an error message.
-- **3b.** Recipe ingredient information is unavailable → The system informs the user that missing ingredients cannot be identified.
-- **4a.** The pantry is empty → The system identifies all required ingredients as missing.
-- **6a.** All required ingredients are available → The system informs the user that no ingredients are missing.
+- **1a.** The recipe name is blank → The system asks the user to enter a recipe name.
+- **2a.** No matching recipes are found → The system informs the user and allows another search.
+- **2b.** The recipe search fails → The system displays an error and allows the user to try again.
+- **3a.** No recipe is selected → Shopping list generation remains unavailable until the user selects a recipe.
+- **4a.** Recipe details cannot be retrieved, or ingredient information is unavailable → The system displays an error instead of generating an incomplete list.
+- **5a.** The pantry is empty → All required ingredients are listed. Recognized quantities are shown in full; unrecognized amounts are retained for confirmation.
+- **6a.** An amount cannot be interpreted or the recipe and pantry units cannot be compared → The system preserves the original recipe amount and available pantry information, and marks the ingredient for confirmation. The user may select the row, enter the total required quantity and unit, and request an updated list. If the units are still incompatible, the ingredient remains marked for review.
+- **7a.** Pantry quantities cover all recipe requirements → The system displays an empty list and informs the user that no additional ingredients are needed.
+- **8a.** The user marks an ingredient as purchased → The system updates the shopping progress. This does not add the ingredient to the pantry.
+- **8b.** The user selects All, Unpurchased, or Needs confirmation → The system filters the displayed rows without changing the full list.
+- **8c.** The user copies the shopping list → The system copies the full list, including rows hidden by a filter, to the clipboard and displays confirmation.
+- **8d.** The user confirms a quantity → The system recalculates the list and preserves purchase checkmarks only for unchanged rows. Generating a fresh list resets purchase checkmarks.
+- **8e.** The user chooses Change Recipe → The system expands the recipe search area so the user can search for or select another recipe.
 
 ---
 
@@ -175,41 +187,83 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 ## Entities
 
-### Entity 1
+### PantryItem
 
-### Entity 2
+Represents an ingredient in the pantry, including its ID, name, quantity, unit, and date and storage information.
 
-### Entity 3
+### Recipe
 
-### Entity 4
+Represents a recipe and its ingredients and cooking instructions.
+
+### RecipeSummary
+
+Contains basic recipe information used during searches, including its ID, name, and image URL.
+
+### RecipeIngredient
+
+Represents an ingredient required by a recipe and its original measurement text.
+
+### IngredientQuantity
+
+Represents a numeric amount and unit, supporting compatible quantity comparisons and unit conversions.
+
+### ShoppingListItem
+
+Represents an ingredient to buy or review, including required, available, and missing quantities where these can be calculated.
 
 ---
 
 ## API Usage
 
-**API Name:**
-TheMealDB API
-USDA FoodKeeper
+The application uses TheMealDB for live recipe requests and a bundled USDA
+FoodKeeper dataset for shelf-life guidance.
 
-**Documentation:** 
-### Filter by main ingredient
-themealdb.com/api/json/v1/1/filter.php?i=chicken_breast
-### Filter meals that include a single ingredient.
-themealdb.com/api/json/v1/1/search.php?s=Arrabiata
-### Find expiration date:
-https://www.fsis.usda.gov/shared/data/EN/foodkeeper.json
+### TheMealDB API — Recipe Search and Details
 
+**Used by:** UC2 (Find Recipes) and UC3 (Generate a Shopping List).
 
-**How it is used in the program:**
-### Filter by Main Ingredient:
-The system sends a selected pantry ingredient to the API and retrieves a list of matching recipes. The results are displayed to the user, allowing them to decide what to cook based on their available ingredients.
+**Documentation:** [TheMealDB API](https://www.themealdb.com/api.php)
 
-### Search Meal by Name:
-When the user selects a recipe, the system retrieves detailed recipe information, including required ingredients, measurements, and cooking instructions. The system displays the recipe details and compares the required ingredients with the current pantry inventory to automatically generate a shopping list of missing or insufficient ingredients.
+**Base URL:** `https://www.themealdb.com/api/json/v1/1/`
 
-### Find expiration date:
-The system retrieves estimated shelf-life information for different food items, including fruits and vegetables, based on their types and storage conditions. It uses this information along with the user's recorded purchase dates to calculate estimated expiration dates.
-The system then compares these dates with the current date and displays ingredients that are expired or close to expiring, helping users reduce food waste.
+| Operation | Endpoint and example | Used by |
+|---|---|---|
+| Find recipes containing one ingredient | `filter.php?i=chicken_breast` | UC2 |
+| Search recipes by name | `search.php?s=chicken` | UC3 |
+| Retrieve recipe details by ID | `lookup.php?i=52795` | UC2 and UC3 |
+
+- **UC2:** Searches for recipes using selected pantry ingredients. For multiple
+  ingredients, the application makes separate single-ingredient requests and
+  keeps recipes common to the results. It retrieves recipe details to calculate
+  pantry ingredient match rates and display ingredients and cooking instructions.
+- **UC3:** Searches by recipe name, then retrieves the selected recipe's
+  ingredients and measurements by ID. The application compares those requirements
+  with pantry quantities to calculate the shopping list. Amounts that cannot be
+  interpreted or compared are marked for manual confirmation.
+
+`TheMealDbGateway` handles HTTP requests and JSON parsing behind the recipe
+gateway interfaces. The API supplies recipe data; shopping-list shortages are
+calculated by the application. Recipe features require an internet connection.
+Searches with no matches and failed requests produce feedback in the interface.
+
+### USDA FoodKeeper — Local Shelf-Life Dataset
+
+**Used by:** UC4 (Track Ingredient Expiration Dates).
+
+**Source:** [USDA FoodKeeper JSON dataset](https://www.fsis.usda.gov/shared/data/EN/foodkeeper.json)
+
+**Bundled file:** `resources/foodkeeper.json`
+
+`FoodKeeperDataAccessObject` reads the bundled JSON file and provides shelf-life
+estimates for supported ingredients and storage conditions. It does not make a
+live FoodKeeper request during normal use.
+
+UC4 uses an explicitly recorded expiration date when available. Otherwise, it
+uses the shelf-life estimate and the appropriate purchase or storage-start date
+to estimate expiration. The application displays the resulting expiration
+status; entries without enough information remain unknown.
+
+FoodKeeper guidance is separate from UC3's shopping-list quantity comparison.
 
 ---
 
@@ -217,20 +271,39 @@ The system then compares these dates with the current date and displays ingredie
 
 ### UML Class Diagram
 
+#### UC3: Shopping List
+
+![UC3 class diagram](docs/diagrams/uc3-class.png)
+
+[PlantUML source](docs/diagrams/uc3-class.puml)
 
 ### Sequence Diagrams
+
+#### UC3: Search Recipes by Name
+
+![UC3 recipe search sequence](docs/diagrams/uc3-search-sequence.png)
+
+[PlantUML source](docs/diagrams/uc3-search-sequence.puml)
+
+#### UC3: Generate Shopping List and Confirm Quantity
+
+![UC3 shopping list sequence](docs/diagrams/uc3-generate-sequence.png)
+
+[PlantUML source](docs/diagrams/uc3-generate-sequence.puml)
 
 ---
 
 ## How to Run
 
 ### Prerequisites
+
 - Java JDK 27
 - IntelliJ IDEA (Community or Ultimate Edition)
 - Git
 - Internet connection for accessing TheMealDB API
 
 ### Getting Started
+
 1. Make sure Java JDK 27, IntelliJ IDEA, and Git are installed.
 2. Clone the repository using:
    ```bash
@@ -241,11 +314,18 @@ The system then compares these dates with the current date and displays ingredie
    - Set **Project SDK** to JDK 27.
    - Set **Language level** to 27 or SDK default.
 5. Under **Project Structure → Modules → Dependencies**, ensure the Module SDK is set to the Project SDK.
-6. Ensure that `lib/json-20260814.jar` is added to the project's dependencies.
+6. Add both JAR files under **File → Project Structure → Modules → Dependencies**:
+
+   - `lib/json-20260814.jar`
+   - `lib/flatlaf-3.6.jar`
+
+   Select **+ → JARs or Directories**, choose both files, and click **Apply → OK**.
+
 7. Make sure `resources/foodkeeper.json` is present in the project.
-8. Open `src/app/Main.java` and click **Run** to launch the Smart Kitchen Assistant.
+8. Open `src/Main.java` and click **Run** to launch the Smart Kitchen Assistant.
 
 ### Notes
+
 - The application uses TheMealDB API to retrieve recipes, so an internet connection is required for recipe-related features.
 - FoodKeeper data is stored locally in `resources/foodkeeper.json`.
 - Pantry inventory is stored locally in
@@ -254,6 +334,13 @@ The system then compares these dates with the current date and displays ingredie
 
 ---
 
-## Notes
+## Known Limitations
 
-[Any additional project information.]
+### UC3: Shopping List
+
+- Some recipe measurements are free-form text and require manual confirmation.
+- Only compatible units are compared automatically. Conversions between mass and item counts, or between garlic cloves and whole bulbs, require user judgment.
+- Shopping list calculations use recorded pantry quantities without excluding expired stock. Users should review expiration information separately.
+- Marking an item as purchased does not add it to the pantry.
+- Purchase checkmarks and manually confirmed recipe quantities are not saved between application sessions.
+- Recipe searches and detail retrieval require an internet connection.
