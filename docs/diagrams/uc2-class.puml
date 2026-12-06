@@ -1,0 +1,90 @@
+@startuml
+title UC2 - Search Recipes by Pantry Ingredients | Class Diagram
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam backgroundColor white
+hide empty members
+class SearchRecipesView #E5EFFB {
+  -controller : SearchRecipesController
+  -viewModel : SearchRecipesViewModel
+  -refreshFromViewModel()
+}
+class SearchRecipesController #E5F2E6 {
+  -interactor : SearchRecipesInputBoundary
+  +loadPantryIngredients()
+  +searchByIngredients(ingredients : List<String>)
+  +selectRecipe(recipeId : String)
+}
+class SearchRecipesViewModel #E5F2E6 {
+  -pantryIngredients : List<String>
+  -recipes : List<RecipeSummaryDisplay>
+  -selectedRecipe : RecipeDetailsDisplay
+  -errorMessage : String
+  +firePropertyChanged()
+  +addPropertyChangeListener(listener : PropertyChangeListener)
+}
+interface SearchRecipesInputBoundary #EDE6FA {
+  +loadPantryIngredients()
+  +searchByIngredients(inputData : SearchRecipesInputData)
+  +selectRecipe(inputData : SelectRecipeInputData)
+}
+class SearchRecipesInteractor #FFF0D9 {
+  -pantryRepository : PantryRepository
+  -searchGateway : RecipeIngredientSearchGateway
+  -recipeGateway : RecipeGateway
+  -presenter : SearchRecipesOutputBoundary
+  +loadPantryIngredients()
+  +searchByIngredients(inputData : SearchRecipesInputData)
+  +selectRecipe(inputData : SelectRecipeInputData)
+  -findMatchingRecipes(ingredients : Set<String>)
+  -sortByMatchRate(recipes : List<RecipeSummary>)
+}
+interface SearchRecipesOutputBoundary #EDE6FA {
+  +presentPantryIngredients(outputData : SearchRecipesOutputData)
+  +presentSearchResults(outputData : SearchRecipesOutputData)
+  +presentRecipeDetails(outputData : SearchRecipesOutputData)
+  +presentError(message : String)
+}
+class SearchRecipesPresenter #E5F2E6 {
+  -viewModel : SearchRecipesViewModel
+  -uiExecutor : UiExecutor
+  +presentPantryIngredients(outputData : SearchRecipesOutputData)
+  +presentSearchResults(outputData : SearchRecipesOutputData)
+  +presentRecipeDetails(outputData : SearchRecipesOutputData)
+  +presentError(message : String)
+}
+interface PantryRepository #EDE6FA {
+  +findAll() : List<PantryItem>
+}
+interface RecipeIngredientSearchGateway #EDE6FA {
+  +searchByIngredient(ingredient : String) : List<RecipeSummary>
+}
+interface RecipeGateway #EDE6FA {
+  +findById(recipeId : String) : Recipe
+}
+class JsonPantryRepository #E5EFFB
+class TheMealDbGateway #E5EFFB
+class RecipeMatchCalculator #FFF0D9 {
+  +calculate(recipe : Recipe) : double
+}
+SearchRecipesView --> SearchRecipesController
+SearchRecipesView --> SearchRecipesViewModel
+SearchRecipesController --> SearchRecipesInputBoundary
+SearchRecipesInteractor ..|> SearchRecipesInputBoundary
+SearchRecipesInteractor --> SearchRecipesOutputBoundary
+SearchRecipesPresenter ..|> SearchRecipesOutputBoundary
+SearchRecipesPresenter --> SearchRecipesViewModel
+SearchRecipesInteractor --> PantryRepository
+SearchRecipesInteractor --> RecipeIngredientSearchGateway
+SearchRecipesInteractor --> RecipeGateway
+SearchRecipesInteractor ..> RecipeMatchCalculator
+JsonPantryRepository ..|> PantryRepository
+TheMealDbGateway ..|> RecipeIngredientSearchGateway
+TheMealDbGateway ..|> RecipeGateway
+legend bottom
+  Blue: Frameworks & Drivers | Green: Interface Adapters
+  Orange: Use Cases | Purple: Use Case Interfaces
+  Selected members only; DTOs and helper classes omitted.
+endlegend
+@enduml

@@ -73,33 +73,48 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 ---
 
-### Use Case 2
+### Use Case 2: Find Recipes Based on Available Ingredients
 
 | Field | Description |
 |---|---|
 | **Name** | Find Recipes Based on Available Ingredients |
 | **Primary Actor** | User |
-| **Supporting Actor** | External Recipe API |
+| **Supporting Actor** | TheMealDB API |
 | **Preconditions** | The application is running, and the pantry contains at least one ingredient. |
-| **Trigger** | The user requests recipe suggestions. |
-| **Success Outcome** | The system displays matching recipes and their details. |
+| **Trigger** | The user selects one or more pantry ingredients and clicks Search Recipes. |
+| **Success Outcome** | The system displays matching recipe cards, ranked by pantry ingredient match rate when multiple recipes are returned, and allows the user to view recipe details. |
 
 **Main Success Scenario**
 
 1. The user opens the recipe search interface.
-2. The system displays the available pantry ingredients.
-3. The user requests recipe suggestions.
-4. The system sends the available ingredients to the external recipe API.
-5. The API returns matching recipes.
-6. The system displays the recipe suggestions.
-7. The user selects a recipe.
-8. The system displays the recipe's ingredients and cooking instructions.
+2. The system loads the pantry inventory and displays distinct ingredient names as selectable options.
+3. The user selects one or more ingredients and clicks Search Recipes.
+4. The system validates the selection and sends a separate ingredient-search request to TheMealDB for each distinct selected ingredient, stopping early if no common recipes remain.
+5. The system intersects the returned recipe IDs to retain only recipes containing all selected ingredients.
+6. If multiple recipes match, the system retrieves their details, calculates the proportion of required ingredient names available in the pantry, and sorts the recipes by decreasing match rate.
+7. The system displays the matching recipes as cards with recipe names and images.
+8. The user selects a recipe card.
+9. The system retrieves the recipe details and displays the ingredients, required measurements, and cooking instructions.
 
 **Extensions**
 
-- **5a.** The API is unavailable → The system displays an error message.
-- **5b.** No matching recipes are found → The system informs the user.
-- **7a.** The user does not select a recipe → The system continues displaying the suggestions.
+- **2a.** The user refreshes the ingredient list → The system reloads the current pantry ingredients.
+- **3a.** No ingredient is selected → The system asks the user to select at least one ingredient.
+- **4a.** The ingredient search fails → The system displays an error message.
+- **5a.** No common recipes are found → The system informs the user that no matching recipes were found.
+- **6a.** Recipe details are unavailable during ranking → The system ranks those recipes last.
+- **8a.** The user does not select a recipe → The system continues displaying the search results.
+- **9a.** The selected recipe cannot be found or its details cannot be retrieved → The system clears the selected recipe details and displays an error message.
+
+**Implementation Details**
+
+- `SearchRecipesController` converts user selections into input data and calls the input boundary.
+- `SearchRecipesInteractor` validates selections, intersects recipe IDs across ingredient searches, ranks results, and prepares recipe output data.
+- `RecipeMatchCalculator` calculates the fraction of distinct required ingredient names present in the pantry with positive quantities. Matching ignores case and surrounding whitespace.
+- `PantryRepository`, `RecipeIngredientSearchGateway`, and `RecipeGateway` abstract data access from the use case. `TheMealDbGateway` handles HTTP requests and JSON parsing.
+- `SearchRecipesPresenter` maps use case output data to display data and updates `SearchRecipesViewModel` through `UiExecutor`.
+- `SearchRecipesView` displays selectable ingredients, recipe cards, and recipe details. Ingredient searches use a `SwingWorker` to avoid blocking the Swing event dispatch thread.
+- The interactor implements the input boundary and depends on the output boundary and data-access abstractions rather than concrete UI or API implementations, following the Clean Architecture dependency rule.
 
 ---
 
@@ -263,6 +278,14 @@ The FoodKeeper data is used in Use Case 4 (Track Ingredient Expiration Dates) to
 
 ### UML Class Diagram
 
+#### UC2: Find Recipes Based on Available Ingredients
+
+The following diagram shows the UC2 Clean Architecture structure, including the View, Controller, input and output boundaries, Interactor, Presenter, ViewModel, and recipe and pantry data-access interfaces.
+
+![UC2 class diagram](docs/diagrams/uc2-class.svg)
+
+[PlantUML source](docs/diagrams/uc2-class.puml)
+
 #### UC3: Shopping List
 
 ![UC3 class diagram](docs/diagrams/uc3-class.png)
@@ -270,6 +293,14 @@ The FoodKeeper data is used in Use Case 4 (Track Ingredient Expiration Dates) to
 [PlantUML source](docs/diagrams/uc3-class.puml)
 
 ### Sequence Diagrams
+
+#### UC2: Search Recipes by Pantry Ingredients
+
+The following sequence diagram shows the main ingredient-search flow, including separate API requests, intersection of recipe IDs, ranking by match rate, and presentation of search results.
+
+![UC2 recipe search sequence](docs/diagrams/uc2-sequence.svg)
+
+[PlantUML source](docs/diagrams/uc2-sequence.puml)
 
 #### UC3: Search Recipes by Name
 
@@ -387,6 +418,14 @@ The Smart Kitchen Assistant desktop window should appear.
 ---
 
 ## Known Limitations
+
+### UC2: Recipe Search
+
+- Recipe searches and detail retrieval require an internet connection and depend on TheMealDB availability and coverage.
+- Multiple-ingredient searches only return recipes containing all selected ingredients; they do not return partial matches for the selected ingredients.
+- Match rates compare ingredient names with positive pantry quantities, not the exact quantities required by a recipe. Expiration status is not considered in the ranking.
+- Differences in ingredient naming, spelling, or synonyms may affect matching.
+- Ranking multiple results requires additional API requests for recipe details, which may increase search time. Recipes with unavailable details are ranked last.
 
 ### UC3: Shopping List
 
