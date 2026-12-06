@@ -71,35 +71,41 @@ public class SearchRecipesInteractorTest {
                 "load pantry ingredients");
 
         // Test 2: Search recipes
-        interactor.searchByIngredient("Chicken");
+        interactor.searchByIngredients(new SearchRecipesInputData(List.of("Chicken")));
 
         check(presenter.output.getRecipes().size() == 1
                         && presenter.output.getRecipes().get(0)
-                        .getName().equals("Chicken Curry"),
+                        .name().equals("Chicken Curry"),
                 "search recipes");
 
         // Test 3: Select recipe
-        interactor.selectRecipe("123");
+        interactor.selectRecipe(new SelectRecipeInputData("123"));
 
         check(presenter.output.getSelectedRecipe()
-                        .getInstructions().equals("Cook the chicken."),
+                        .instructions().equals("Cook the chicken."),
                 "select recipe");
 
         // Test 4: No matching recipes
-        interactor.searchByIngredient("Unknown");
+        interactor.searchByIngredients(new SearchRecipesInputData(List.of("Unknown")));
 
         check(presenter.output.getRecipes().isEmpty(),
                 "no matching recipes");
 
         // Test 5: Empty ingredient
-        interactor.searchByIngredient("");
+        interactor.searchByIngredients(new SearchRecipesInputData(List.of()));
 
         check("Please select an ingredient."
                         .equals(presenter.error),
                 "empty ingredient");
 
+        interactor.searchByIngredients(
+                new SearchRecipesInputData(List.of("")));
+
+        check("Invalid ingredient.".equals(presenter.error),
+                "invalid ingredient");
+
         // Test 6: Recipe not found
-        interactor.selectRecipe("999");
+        interactor.selectRecipe(new SelectRecipeInputData("999"));
 
         check("Recipe not found.".equals(presenter.error),
                 "recipe not found");
