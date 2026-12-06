@@ -106,13 +106,12 @@ public class MultiIngredientSearchTest {
 
         // Test 1: Multi-ingredient intersection
 
-        interactor.searchByIngredients(
-                List.of("Chicken", "Egg"));
+        interactor.searchByIngredients(new SearchRecipesInputData(List.of("Chicken", "Egg")));
 
         List<String> resultIds = presenter.output
                 .getRecipes()
                 .stream()
-                .map(RecipeSummary::getId)
+                .map(RecipeSummaryOutputData::id)
                 .toList();
 
         check(resultIds.size() == 3
@@ -152,23 +151,21 @@ public class MultiIngredientSearchTest {
 
         // Test 6: Duplicate ingredient selection
 
-        interactor.searchByIngredients(
-                List.of("Chicken", "Egg", "Chicken"));
+        interactor.searchByIngredients(new SearchRecipesInputData(List.of("Chicken", "Egg", "Chicken")));
 
         check(presenter.output.getRecipes().size() == 3,
                 "duplicate ingredient handling");
 
         // Test 7: No common recipes
 
-        interactor.searchByIngredients(
-                List.of("Chicken", "Unknown"));
+        interactor.searchByIngredients(new SearchRecipesInputData(List.of("Chicken", "Unknown")));
 
         check(presenter.output.getRecipes().isEmpty(),
                 "no common recipes");
 
         // Test 8: Empty selection
 
-        interactor.searchByIngredients(List.of());
+        interactor.searchByIngredients(new SearchRecipesInputData(List.of()));
 
         check("Please select an ingredient."
                         .equals(presenter.error),

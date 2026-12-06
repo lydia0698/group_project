@@ -1,11 +1,11 @@
 
 package view;
 
-import entity.Recipe;
-import entity.RecipeIngredient;
-import entity.RecipeSummary;
 import interface_adapter.search_recipes.SearchRecipesController;
 import interface_adapter.search_recipes.SearchRecipesViewModel;
+import interface_adapter.search_recipes.SearchRecipesViewModel.RecipeSummaryDisplay;
+import interface_adapter.search_recipes.SearchRecipesViewModel.RecipeDetailsDisplay;
+import interface_adapter.search_recipes.SearchRecipesViewModel.RecipeIngredientDisplay;
 import view.components.IngredientEmojiMapper;
 import view.components.IngredientSelectionPanel;
 import view.components.RoundedPanel;
@@ -53,7 +53,7 @@ public class SearchRecipesView extends JPanel {
     private final JLabel statusLabel;
     private final JLabel resultsLabel;
 
-    private List<RecipeSummary> displayedRecipes =
+    private List<RecipeSummaryDisplay> displayedRecipes =
             new ArrayList<>();
 
     public SearchRecipesView(
@@ -490,7 +490,7 @@ public class SearchRecipesView extends JPanel {
 
         // Rebuild cards only when results change
 
-        List<RecipeSummary> recipes = viewModel.getRecipes();
+        List<RecipeSummaryDisplay> recipes = viewModel.getRecipes();
 
         if (!displayedRecipes.equals(recipes)) {
 
@@ -498,7 +498,7 @@ public class SearchRecipesView extends JPanel {
 
             recipeCardsPanel.removeAll();
 
-            for (RecipeSummary summary : recipes) {
+            for (RecipeSummaryDisplay summary : recipes) {
 
                 RecipeCard card = new RecipeCard(
                         summary,
@@ -514,7 +514,7 @@ public class SearchRecipesView extends JPanel {
                                     mainContent, "details");
 
                             controller.selectRecipe(
-                                    summary.getId());
+                                    summary.id());
                         });
 
                 recipeCardsPanel.add(card);
@@ -552,7 +552,7 @@ public class SearchRecipesView extends JPanel {
         return card;
     }
 
-    private void renderRecipeDetails(Recipe recipe) {
+    private void renderRecipeDetails(RecipeDetailsDisplay recipe) {
 
         if (recipe == null) {
 
@@ -574,16 +574,16 @@ public class SearchRecipesView extends JPanel {
             return;
         }
 
-        if (recipe.getId().equals(displayedDetailId)) {
+        if (recipe.id().equals(displayedDetailId)) {
             return;
         }
 
-        displayedDetailId = recipe.getId();
+        displayedDetailId = recipe.id();
 
-        detailTitle.setText(recipe.getName());
+        detailTitle.setText(recipe.name());
 
         ingredientCount.setText(
-                recipe.getIngredients().size()
+                recipe.ingredients().size()
                         + " ingredients");
 
         // Reuse the image from the matching search result
@@ -599,10 +599,10 @@ public class SearchRecipesView extends JPanel {
 
         String imageUrl = null;
 
-        for (RecipeSummary summary : displayedRecipes) {
+        for (RecipeSummaryDisplay summary : displayedRecipes) {
 
-            if (summary.getId().equals(recipe.getId())) {
-                imageUrl = summary.getImageUrl();
+            if (summary.id().equals(recipe.id())) {
+                imageUrl = summary.imageUrl();
                 break;
             }
         }
@@ -616,8 +616,8 @@ public class SearchRecipesView extends JPanel {
 
         ingredientRows.removeAll();
 
-        for (RecipeIngredient ingredient
-                : recipe.getIngredients()) {
+        for (RecipeIngredientDisplay ingredient
+                : recipe.ingredients()) {
 
             JPanel row =
                     new JPanel(new BorderLayout(12, 0));
@@ -634,7 +634,7 @@ public class SearchRecipesView extends JPanel {
 
             JLabel emoji = new JLabel(
                     IngredientEmojiMapper.emojiFor(
-                            ingredient.getName()));
+                            ingredient.name()));
 
             emoji.setFont(new Font(
                     "Apple Color Emoji", Font.PLAIN, 22));
@@ -642,14 +642,14 @@ public class SearchRecipesView extends JPanel {
             emoji.setPreferredSize(
                     new Dimension(32, 28));
 
-            JLabel name = new JLabel(ingredient.getName());
+            JLabel name = new JLabel(ingredient.name());
 
             name.setFont(UITheme.BODY_FONT);
             name.setForeground(UITheme.TEXT_PRIMARY);
-            name.setToolTipText(ingredient.getName());
+            name.setToolTipText(ingredient.name());
 
             JLabel amount = new JLabel(
-                    ingredient.getRecipeAmount());
+                    ingredient.recipeAmount());
 
             amount.setFont(UITheme.SMALL_FONT);
             amount.setForeground(UITheme.TEXT_SECONDARY);
@@ -672,7 +672,7 @@ public class SearchRecipesView extends JPanel {
 
         // Cooking instructions
 
-        detailsArea.setText(recipe.getInstructions());
+        detailsArea.setText(recipe.instructions());
         detailsArea.setCaretPosition(0);
 
         detailImageHost.revalidate();
