@@ -3,7 +3,7 @@ package view;
 
 import interface_adapter.manage_pantry.ManagePantryController;
 import interface_adapter.manage_pantry.ManagePantryViewModel;
-import interface_adapter.manage_pantry.PantryItemState;
+import interface_adapter.manage_pantry.PantryEntryState;
 import view.components.AppIcon;
 import view.components.IngredientCellRenderer;
 import view.components.PageHeader;
@@ -371,7 +371,7 @@ public class ManagePantryView extends JPanel {
         formFeedback.setForeground(error ? UITheme.ERROR : UITheme.SUCCESS);
     }
 
-    private String formatQuantity(PantryItemState item) {
+    private String formatQuantity(PantryEntryState item) {
 
         String quantity = item.getQuantity()
                 .stripTrailingZeros()
@@ -390,7 +390,7 @@ public class ManagePantryView extends JPanel {
     private void refreshTable() {
         tableModel.setRowCount(0);
 
-        for (PantryItemState item : viewModel.getItems()) {
+        for (PantryEntryState item : viewModel.getItems()) {
             tableModel.addRow(new Object[]{
                     item.getId(),
                     item.getName(),
@@ -409,14 +409,14 @@ public class ManagePantryView extends JPanel {
     }
 
     private void editItemAt(int viewRow) {
-        PantryItemState selectedItem = findItemAt(viewRow);
+        PantryEntryState selectedItem = findItemAt(viewRow);
         if (selectedItem != null) {
             showItemDialog(selectedItem);
         }
     }
 
     private void deleteItemAt(int viewRow) {
-        PantryItemState selectedItem = findItemAt(viewRow);
+        PantryEntryState selectedItem = findItemAt(viewRow);
         if (selectedItem == null) {
             return;
         }
@@ -432,13 +432,13 @@ public class ManagePantryView extends JPanel {
         }
     }
 
-    private PantryItemState findItemAt(int viewRow) {
+    private PantryEntryState findItemAt(int viewRow) {
         if (viewRow < 0 || viewRow >= table.getRowCount()) {
             return null;
         }
         int modelRow = table.convertRowIndexToModel(viewRow);
         String id = tableModel.getValueAt(modelRow, 0).toString();
-        for (PantryItemState item : viewModel.getItems()) {
+        for (PantryEntryState item : viewModel.getItems()) {
             if (item.getId().equals(id)) {
                 return item;
             }
@@ -581,7 +581,7 @@ public class ManagePantryView extends JPanel {
     }
 
 
-    private void showItemDialog(PantryItemState existingItem) {
+    private void showItemDialog(PantryEntryState existingItem) {
 
         boolean editing = existingItem != null;
 

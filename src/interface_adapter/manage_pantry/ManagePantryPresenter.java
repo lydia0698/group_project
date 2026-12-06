@@ -16,7 +16,7 @@ public class ManagePantryPresenter
     @Override
     public void presentSuccess(ManagePantryOutputData data) {
         viewModel.setItems(data.getItems().stream()
-                .map(item -> new PantryItemState(
+                .map(item -> new PantryEntryState(
                         item.getId(),
                         item.getName(),
                         item.getQuantity(),
