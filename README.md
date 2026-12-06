@@ -274,6 +274,53 @@ The FoodKeeper data is used in Use Case 4 (Track Ingredient Expiration Dates) to
 
 ---
 
+## Design Pattern: Caching Proxy
+
+`CachingRecipeGateway` implements the same `RecipeGateway` interface as
+`TheMealDbGateway` and holds a reference to that real gateway. It controls access
+to recipe-detail requests: a valid cache hit returns the stored recipe; a miss
+or expired entry delegates to TheMealDB. This is the GoF **Proxy** pattern,
+used here as a caching proxy, in addition to the API adapter and UI observers.
+
+`AppBuilder` injects one shared proxy into UC2 and UC3. UC2 can reuse details
+already fetched for match-rate ranking when a user opens a recipe, and UC3 can
+reuse those details when generating or recalculating its shopping list. Neither
+interactor needs to know whether a result came from the cache or the API.
+
+- Successful, non-null recipe details are cached by trimmed recipe ID.
+- Entries expire 10 minutes after loading; accessing them does not extend expiry.
+- The cache holds at most 100 entries and evicts the least recently used entry.
+- Lookup synchronization prevents duplicate loads from concurrent callers. It
+  also serializes misses for different IDs; requests should run in background
+  tasks, just like the original network gateway.
+- Exceptions propagate unchanged; failed and missing results are not cached.
+- Name/ingredient searches remain live. Pantry inventory and shopping-list
+  results are **not cached**: generating a list still reads current inventory.
+- Cache contents last only for the current application session. This improves
+  repeated requests but does not provide complete offline support.
+
+The proxy belongs to `data_access`; the use cases still depend only on the
+`RecipeGateway` interface, preserving the Clean Architecture dependency direction.
+
+```mermaid
+classDiagram
+    class RecipeGateway {
+        <<interface>>
+        findById(recipeId)
+    }
+    class CachingRecipeGateway
+    class TheMealDbGateway
+    RecipeGateway <|.. CachingRecipeGateway
+    RecipeGateway <|.. TheMealDbGateway
+    CachingRecipeGateway --> RecipeGateway : delegates on cache miss
+```
+
+Offline regression checks are in `src/test/CachingRecipeGatewayTest.java`,
+covering cache hits, exact expiry, LRU eviction, missing results, failure/retry,
+invalid arguments, and concurrent callers. Run its `main` method in IntelliJ.
+
+---
+
 ## Design Diagrams
 
 ### UML Class Diagram
