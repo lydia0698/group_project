@@ -7,7 +7,7 @@
 - Yaxuan Yu
 - Xinyi Lu
 - Yudong Zhang
-- Chong lyu
+- Chong Lyu
 
 ---
 
@@ -17,9 +17,7 @@
 
 Smart Kitchen Assistant is a Java desktop application designed to help users manage their kitchen ingredients, plan meals, and organize grocery shopping.
 
-Users can add, edit, and remove ingredients from their pantry, including quantities and expiration dates. The application uses an external recipe API to suggest meals based on available ingredients, helping users decide what to cook.
-
-Users can search for a recipe by name and generate a shopping list of missing or insufficient ingredients by comparing the recipe requirements with their pantry quantities. Additionally, the application highlights ingredients that are close to expiring to help reduce food waste.
+You can add ingredients, update their quantities and expiration dates, and remove items you’ve used up. The app highlights ingredients that are close to expiring so you can use them first. If you have a dish in mind, you can search for a recipe by name. If you’re looking for ideas, the app uses an external recipe API to suggest meals based on what you have. Once you choose a recipe, you can generate a shopping list. The app also checks how much of each ingredient the recipe calls for and lists anything you’re missing or need more of.
 
 The goal of Smart Kitchen Assistant is to make everyday cooking and grocery shopping easier, more organized, and more efficient.
 
@@ -37,7 +35,7 @@ As a user, I want to search for recipes based on the ingredients I already have,
 
 ### User Story 3: Generate a Shopping List
 
-As a user, I want to search for a recipe by name and see which ingredients I need to buy after comparing the recipe requirements with my pantry quantities, so that I can prepare for grocery shopping.
+As a user, I want to search for a recipe by name and see which ingredients I need to buy, so that I can prepare for grocery shopping.
 
 ### User Story 4: Track Ingredient Expiration Dates
 
@@ -61,7 +59,7 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 1. The user opens the pantry management interface.
 2. The system displays the current inventory.
-3. The user selects an action to add, edit, or remove an ingredient.
+3. The user chooses an action to add, edit, or remove an ingredient.
 4. The system displays the appropriate input fields or confirmation option.
 5. The user enters or confirms the ingredient information.
 6. The system updates the pantry inventory.
@@ -160,31 +158,21 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 1. The user opens the Expiration Tracking page.
 2. The user clicks **Check Expiration**.
-3. The system retrieves ingredients from the pantry repository.
-4. For ingredients with an explicit expiration date, the system uses that date.
-5. For ingredients without an explicit expiration date, the system attempts to estimate one using FoodKeeper shelf-life data, storage condition, and the appropriate reference date.
-6. The system compares expiration dates with the current date.
-7. The system categorizes ingredients as **Expired**, **Expiring Soon**, **No Warning**, or **Unknown**.
-8. The system displays the ingredients grouped by expiration status.
+3. The system gets ingredients from the pantry repository.
+4. The system attempts to estimate the expiration date using FoodKeeper shelf-life data, storage condition, and purchase date.
+5. The system compares expiration dates with the current date.
+6. The system categorizes ingredients as **Expired**, **Expiring Soon**, **No Warning**, or **Unknown**.
+7. The system displays the ingredients grouped by expiration status.
 
 **Extensions**
 
-- **5a.** Shelf-life information is unavailable → The ingredient is marked as Unknown.
-- **5b.** A required storage or reference date is missing → The system cannot calculate an estimated expiration date.
-- **7a.** An ingredient has an Unknown status → The user can manually enter an expiration date.
-- **7b.** An ingredient is Expired → The user can click the trash-bin icon to delete it after confirmation.
-- **7c.** The pantry is empty → The system displays a message indicating that no ingredients are available.
-- **7d.** The user searches for an ingredient → The displayed results are filtered by ingredient name.
-
-**Implementation Details**
-
-- `TrackExpirationInteractor` performs the expiration calculations and determines statuses.
-- `PantryRepository` provides access to stored pantry items.
-- `ShelfLifeDataAccessInterface` abstracts shelf-life lookups.
-- `FoodKeeperDataAccessObject` reads shelf-life information from the local `foodkeeper.json` resource.
-- `ExpirationResult` contains the result values passed to the Presenter.
-- `TrackExpirationPresenter` updates the ViewModel.
-- `TrackExpirationView` displays expiration results and provides editing and deletion controls.
+- **4a.** Shelf-life information is unavailable → The ingredient is marked as Unknown.
+- **4b.** A required storage or reference date is missing → The system cannot calculate an estimated expiration date.
+- **8a.** An ingredient has an Unknown status → The user can manually enter an expiration date.
+- **8b.** An ingredient is Expired → The user can click the trash-bin icon to delete it after confirmation.
+- **8c.** The pantry is empty → The system displays a message indicating that no ingredients are available.
+- **8d.** The user searches for an ingredient → The displayed results are filtered by ingredient name.
+  
 ---
 
 ## Minimal Viable Product (MVP)
@@ -202,7 +190,7 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 ### PantryItem
 
-Represents an ingredient in the pantry, including its ID, name, quantity, unit, and date and storage information.
+Represents an ingredient in the pantry, including its ID, name, quantity, unit, date and storage information.
 
 ### Recipe
 
@@ -255,7 +243,7 @@ FoodKeeper dataset for shelf-life guidance.
   interpreted or compared are marked for manual confirmation.
 
 `TheMealDbGateway` handles HTTP requests and JSON parsing behind the recipe
-gateway interfaces. The API supplies recipe data; shopping-list shortages are
+gateway interfaces. The API supplies recipe data. Shopping-list shortages are
 calculated by the application. Recipe features require an internet connection.
 Searches with no matches and failed requests produce feedback in the interface.
 
@@ -267,16 +255,7 @@ Searches with no matches and failed requests produce feedback in the interface.
 
 **Bundled file:** `resources/foodkeeper.json`
 
-`FoodKeeperDataAccessObject` reads the bundled JSON file and provides shelf-life
-estimates for supported ingredients and storage conditions. It does not make a
-live FoodKeeper request during normal use.
-
-UC4 uses an explicitly recorded expiration date when available. Otherwise, it
-uses the shelf-life estimate and the appropriate purchase or storage-start date
-to estimate expiration. The application displays the resulting expiration
-status; entries without enough information remain unknown.
-
-FoodKeeper guidance is separate from UC3's shopping-list quantity comparison.
+The FoodKeeper data is used in Use Case 4 (Track Ingredient Expiration Dates) to estimate expiration dates when users do not provide them manually. The program reads a local JSON file containing food storage recommendations and retrieves shelf-life information based on the ingredient name and storage condition (refrigerated or frozen). The system then calculates an estimated expiration date using the appropriate reference date and displays the ingredient's expiration status.
 
 ---
 
