@@ -1,0 +1,309 @@
+@startuml
+title UC4 - Track Ingredient Expiration Dates
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+left to right direction
+
+' ========================================
+' FRAMEWORKS & DRIVERS
+' ========================================
+
+package "Frameworks & Drivers" #DCEFF8 {
+
+    class TrackExpirationView {
+        - controller : TrackExpirationController
+        - viewModel : TrackExpirationViewModel
+        - searchField : JTextField
+        - resultsPanel : JPanel
+        - hasChecked : boolean
+        --
+        + TrackExpirationView(
+            controller : TrackExpirationController,
+            viewModel : TrackExpirationViewModel
+          )
+        - renderResults() : void
+        - createIngredientCard(
+            result : ExpirationResult,
+            tint : Color,
+            accent : Color
+          ) : JPanel
+        - showEditExpirationDialog(
+            itemId : String,
+            itemName : String
+          ) : void
+        - confirmDeleteIngredient(
+            itemId : String,
+            itemName : String
+          ) : void
+    }
+
+    class JsonPantryRepository {
+        - pantryFile : Path
+        - items : Map<String, PantryItem>
+        --
+        + findAll() : List<PantryItem>
+        + findById(id : String) : PantryItem
+        + save(item : PantryItem) : void
+        + deleteById(id : String) : void
+    }
+
+    class FoodKeeperDataAccessObject {
+        - products : JSONArray
+        --
+        + getShelfLifeEstimate(
+            ingredientName : String,
+            condition : StorageCondition
+          ) : Optional<ShelfLifeEstimate>
+        + getShelfLifeDays(
+            ingredientName : String,
+            condition : StorageCondition
+          ) : OptionalInt
+    }
+
+}
+
+' ========================================
+' INTERFACE ADAPTERS
+' ========================================
+
+package "Interface Adapters" #DDF5DE {
+
+    class TrackExpirationController {
+        - interactor : TrackExpirationInputBoundary
+        --
+        + checkExpiration() : void
+        + updateExpirationDate(
+            itemId : String,
+            expirationDate : LocalDate
+          ) : void
+        + deleteExpiredIngredient(itemId : String) : void
+    }
+
+    class TrackExpirationPresenter {
+        - viewModel : TrackExpirationViewModel
+        --
+        + presentExpirationResults(
+            outputData : TrackExpirationOutputData
+          ) : void
+        + presentError(message : String) : void
+    }
+
+    class TrackExpirationViewModel {
+        - results : List<ExpirationResult>
+        - errorMessage : String
+        - support : PropertyChangeSupport
+        --
+        + getResults() : List<ExpirationResult>
+        + setResults(
+            results : List<ExpirationResult>
+          ) : void
+        + getErrorMessage() : String
+        + setErrorMessage(message : String) : void
+        + addPropertyChangeListener(
+            listener : PropertyChangeListener
+          ) : void
+    }
+}
+
+' ========================================
+' USE CASE LAYER
+' ========================================
+
+package "Application Business Rules - Use Cases" #FFE2E4 {
+
+    interface TrackExpirationInputBoundary {
+        + checkExpiration() : void
+        + updateExpirationDate(
+            itemId : String,
+            expirationDate : LocalDate
+          ) : void
+        + deleteExpiredIngredient(itemId : String) : void
+    }
+
+    class TrackExpirationInteractor {
+        - repository : PantryRepository
+        - presenter : TrackExpirationOutputBoundary
+        - shelfLifeDataAccess : ShelfLifeDataAccessInterface
+        - clock : Clock
+        --
+        + checkExpiration() : void
+        + updateExpirationDate(
+            itemId : String,
+            expirationDate : LocalDate
+          ) : void
+        + deleteExpiredIngredient(itemId : String) : void
+        + getDateBasis(
+            itemId : String,
+            condition : StorageCondition
+          ) : Optional<DateBasis>
+        + updateStorageInfo(
+            itemId : String,
+            condition : StorageCondition,
+            referenceDate : LocalDate,
+            dateBasis : DateBasis
+          ) : void
+    }
+
+    interface TrackExpirationOutputBoundary {
+        + presentExpirationResults(
+            outputData : TrackExpirationOutputData
+          ) : void
+        + presentError(message : String) : void
+    }
+
+    class TrackExpirationOutputData {
+        - results : List<ExpirationResult>
+        --
+        + getResults() : List<ExpirationResult>
+    }
+
+    class ExpirationResult {
+        - itemId : String
+        - itemName : String
+        - quantity : BigDecimal
+        - unit : String
+        - expirationDate : LocalDate
+        - estimated : boolean
+        - status : Status
+        --
+        + getItemId() : String
+        + getItemName() : String
+        + getQuantity() : BigDecimal
+        + getUnit() : String
+        + getExpirationDate() : LocalDate
+        + isEstimated() : boolean
+        + getStatus() : Status
+    }
+
+    enum "ExpirationResult.Status" as ExpirationStatus {
+        EXPIRED
+        EXPIRING_SOON
+        SAFE
+        UNKNOWN
+    }
+
+    interface ShelfLifeDataAccessInterface {
+        + getShelfLifeEstimate(
+            ingredientName : String,
+            condition : StorageCondition
+          ) : Optional<ShelfLifeEstimate>
+        + getShelfLifeDays(
+            ingredientName : String,
+            condition : StorageCondition
+          ) : OptionalInt
+    }
+
+    interface PantryRepository {
+        + findAll() : List<PantryItem>
+        + findById(id : String) : PantryItem
+        + save(item : PantryItem) : void
+        + deleteById(id : String) : void
+    }
+}
+
+' ========================================
+' ENTITY LAYER
+' ========================================
+
+package "Enterprise Business Rules - Entities" #FFF5CC {
+
+    class PantryItem {
+        - id : String
+        - name : String
+        - quantity : BigDecimal
+        - unit : String
+        - expirationDate : LocalDate
+        - storageCondition : StorageCondition
+        - purchaseDate : LocalDate
+        - storageStartDate : LocalDate
+    }
+
+    class ShelfLifeEstimate {
+        - days : int
+        - dateBasis : DateBasis
+        --
+        + getDays() : int
+        + getDateBasis() : DateBasis
+    }
+
+    enum "ShelfLifeEstimate.DateBasis" as DateBasis {
+        PURCHASE_DATE
+        STORAGE_START_DATE
+    }
+
+    enum StorageCondition {
+        REFRIGERATION
+        FREEZING
+    }
+}
+
+' ========================================
+' GENERALIZATION
+' ========================================
+
+class JPanel
+TrackExpirationView --|> JPanel
+
+' ========================================
+' REALIZATION
+' ========================================
+
+TrackExpirationInteractor ..|> TrackExpirationInputBoundary
+TrackExpirationPresenter ..|> TrackExpirationOutputBoundary
+JsonPantryRepository ..|> PantryRepository
+FoodKeeperDataAccessObject ..|> ShelfLifeDataAccessInterface
+
+' ========================================
+' ASSOCIATION - STORED REFERENCES
+' ========================================
+
+TrackExpirationView --> TrackExpirationController
+TrackExpirationView --> TrackExpirationViewModel
+
+TrackExpirationController --> TrackExpirationInputBoundary
+
+TrackExpirationInteractor --> PantryRepository
+TrackExpirationInteractor --> TrackExpirationOutputBoundary
+TrackExpirationInteractor --> ShelfLifeDataAccessInterface
+
+TrackExpirationPresenter --> TrackExpirationViewModel
+
+TrackExpirationViewModel --> "0..*" ExpirationResult : results
+TrackExpirationOutputData --> "0..*" ExpirationResult : results
+
+ExpirationResult --> ExpirationStatus : status
+ShelfLifeEstimate --> DateBasis : dateBasis
+PantryItem --> StorageCondition : storageCondition
+
+JsonPantryRepository --> "0..*" PantryItem : items
+
+' ========================================
+' DEPENDENCY - USES WITHOUT STORING
+' ========================================
+
+TrackExpirationView ..> ExpirationResult : displays
+
+TrackExpirationPresenter ..> TrackExpirationOutputData : reads
+
+TrackExpirationOutputBoundary ..> TrackExpirationOutputData : parameter
+
+TrackExpirationInteractor ..> PantryItem : retrieves / updates
+TrackExpirationInteractor ..> ShelfLifeEstimate : uses
+TrackExpirationInteractor ..> ExpirationResult : creates
+TrackExpirationInteractor ..> TrackExpirationOutputData : creates
+
+PantryRepository ..> PantryItem : method types
+
+ShelfLifeDataAccessInterface ..> ShelfLifeEstimate : returns
+ShelfLifeDataAccessInterface ..> StorageCondition : parameter
+
+FoodKeeperDataAccessObject ..> ShelfLifeEstimate : creates
+
+JsonPantryRepository ..> PantryJSON : reads / writes
+FoodKeeperDataAccessObject ..> FoodKeeperJSON : reads
+
+@enduml
