@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /** Immutable pantry values prepared for display by the presenter. */
-public final class PantryItemState {
+public final class PantryEntryState {
 
     private final String id;
     private final String name;
@@ -15,7 +15,7 @@ public final class PantryItemState {
     private final LocalDate purchaseDate;
     private final LocalDate storageStartDate;
 
-    public PantryItemState(
+    public PantryEntryState(
             String id,
             String name,
             BigDecimal quantity,

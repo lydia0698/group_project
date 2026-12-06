@@ -8,14 +8,14 @@ import java.util.List;
 
 public class ManagePantryViewModel {
 
-    private List<PantryItemState> items = new ArrayList<>();
+    private List<PantryEntryState> items = new ArrayList<>();
     private String message = "";
     private String errorMessage = "";
 
     private final PropertyChangeSupport support =
             new PropertyChangeSupport(this);
 
-    public List<PantryItemState> getItems() {
+    public List<PantryEntryState> getItems() {
         return List.copyOf(items);
     }
 
@@ -27,7 +27,7 @@ public class ManagePantryViewModel {
         return errorMessage;
     }
 
-    public void setItems(List<PantryItemState> items) {
+    public void setItems(List<PantryEntryState> items) {
         this.items = new ArrayList<>(items);
         support.firePropertyChange("items", null, this.items);
     }
