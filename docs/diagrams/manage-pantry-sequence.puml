@@ -1,0 +1,114 @@
+@startuml Manage Pantry Add Item Sequence
+
+title Manage Pantry - Add Ingredient Sequence
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 18
+skinparam BoxPadding 10
+skinparam maxMessageSize 48
+
+actor User
+
+box "Frameworks and Drivers" #DDEEFF
+participant "ManagePantryView" as View
+database "pantry.json" as JsonFile
+participant "repository: PantryRepository\n[JsonPantryRepository]" as Repository
+end box
+
+box "Interface Adapters" #DDF2DF
+participant "ManagePantryController" as Controller
+participant "presenter: ManagePantryOutputBoundary\n[ManagePantryPresenter]" as Presenter
+participant "ManagePantryViewModel" as ViewModel
+end box
+
+box "Application Business Rules" #F8DDE4
+participant "interactor: ManagePantryInputBoundary\n[ManagePantryInteractor]" as Interactor
+end box
+
+box "Enterprise Business Rules" #FFF5CC
+participant "PantryItem" as Item
+end box
+
+User -> View : Enter ingredient information
+User -> View : Click Add Ingredient
+activate View
+
+View -> View : Validate purchase-date format
+
+alt Date is invalid or in the future
+    View --> User : Display clear validation error
+else Date is valid
+    View -> Controller : addItem(name, quantity,\nstorageCondition, purchaseDate)
+    activate Controller
+
+    Controller -> Controller : Parse quantity and create InputData
+
+    alt Quantity is invalid
+        Controller --> View : throw IllegalArgumentException
+        View --> User : Display quantity error
+    else Input is valid
+        Controller -> Interactor : addItem(inputData)
+        activate Interactor
+
+        Interactor -> Repository : findById(id)
+        Repository --> Interactor : existing item or null
+
+        alt Item ID already exists
+            Interactor -> Presenter : presentError(message)
+            Presenter -> ViewModel : setErrorMessage(message)
+            ViewModel --> View : property-change event
+            View --> User : Display error message
+        else Item ID is available
+            create Item
+            Interactor -> Item : new PantryItem(...)
+            Interactor -> Item : set storage and purchase data
+
+            Interactor -> Repository : save(item)
+            activate Repository
+            Repository -> JsonFile : Write updated pantry JSON
+            JsonFile --> Repository : Save completed
+            Repository --> Interactor : return
+            deactivate Repository
+
+            Interactor -> Repository : findAll()
+            Repository --> Interactor : pantry items
+            Interactor -> Interactor : Create OutputData
+
+            Interactor -> Presenter : presentSuccess(outputData)
+            activate Presenter
+            Presenter -> ViewModel : setItems(display states)
+            Presenter -> ViewModel : setMessage("Item added successfully")
+            ViewModel --> View : property-change events
+            deactivate Presenter
+
+            View -> View : Refresh inventory table
+            View --> User : Display updated pantry
+        end
+
+        deactivate Interactor
+    end
+
+    deactivate Controller
+end
+
+deactivate View
+
+note over Controller,Interactor
+The controller depends on ManagePantryInputBoundary.
+ManagePantryInteractor is the runtime implementation.
+end note
+
+note over Interactor,Presenter
+The interactor depends on ManagePantryOutputBoundary.
+ManagePantryPresenter is the runtime implementation.
+end note
+
+note over Interactor,Repository
+The interactor depends on the PantryRepository interface.
+JsonPantryRepository is the runtime implementation.
+end note
+
+@enduml

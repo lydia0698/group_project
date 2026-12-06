@@ -1,0 +1,76 @@
+@startuml Manage Pantry Clean Architecture
+
+title Manage Pantry - Clean Architecture
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+skinparam package {
+    BorderColor #555555
+    FontStyle bold
+}
+
+package "Frameworks and Drivers" #DDEEFF {
+    class ManagePantryView <<View>>
+    class JsonPantryRepository <<Data Access>>
+}
+
+package "Interface Adapters" #DDF2DF {
+    class ManagePantryController <<Controller>>
+    class ManagePantryPresenter <<Presenter>>
+    class ManagePantryViewModel <<View Model>>
+    class PantryEntryState <<View State>>
+}
+
+package "Application Business Rules" #F8DDE4 {
+    class ManagePantryInputData <<Input Data>>
+    interface ManagePantryInputBoundary <<Input Boundary>>
+    class ManagePantryInteractor <<Interactor>>
+    interface ManagePantryOutputBoundary <<Output Boundary>>
+    class ManagePantryOutputData <<Output Data>>
+    class ManagePantryItemOutputData <<Item Output Data>>
+    interface PantryRepository <<Data Access Interface>>
+}
+
+package "Enterprise Business Rules" #FFF5CC {
+    class PantryItem <<Entity>>
+}
+
+ManagePantryView --> ManagePantryController : calls
+ManagePantryView --> ManagePantryViewModel : observes
+
+ManagePantryController --> ManagePantryInputData : creates
+ManagePantryController --> ManagePantryInputBoundary : calls
+
+ManagePantryInteractor ..|> ManagePantryInputBoundary
+ManagePantryInteractor --> PantryRepository : uses
+ManagePantryInteractor --> ManagePantryOutputBoundary : calls
+ManagePantryInteractor --> ManagePantryOutputData : creates
+ManagePantryInteractor --> ManagePantryItemOutputData : creates
+ManagePantryInteractor --> PantryItem : manages
+
+ManagePantryOutputData --> ManagePantryItemOutputData : contains
+
+ManagePantryPresenter ..|> ManagePantryOutputBoundary
+ManagePantryPresenter --> ManagePantryOutputData : receives
+ManagePantryPresenter --> ManagePantryItemOutputData : maps
+ManagePantryPresenter --> ManagePantryViewModel : updates
+ManagePantryPresenter --> PantryEntryState : creates
+
+JsonPantryRepository ..|> PantryRepository
+JsonPantryRepository --> PantryItem : stores
+
+ManagePantryViewModel --> PantryEntryState : contains
+
+legend bottom
+|= Color |= Clean Architecture layer |
+|<#DDEEFF>| Frameworks and Drivers |
+|<#DDF2DF>| Interface Adapters |
+|<#F8DDE4>| Application Business Rules |
+|<#FFF5CC>| Enterprise Business Rules |
+endlegend
+
+@enduml
