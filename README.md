@@ -35,7 +35,7 @@ As a user, I want to search for recipes based on the ingredients I already have,
 
 ### User Story 3: Generate a Shopping List
 
-As a user, I want to search for a recipe by name and see which ingredients I need to buy, so that I can prepare for grocery shopping.
+As a user, I want to generate a shopping list for a selected recipe so that I know which ingredients and quantities I still need to buy.
 
 ### User Story 4: Track Ingredient Expiration Dates
 
