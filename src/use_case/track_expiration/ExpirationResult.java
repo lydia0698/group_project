@@ -1,11 +1,11 @@
 package use_case.track_expiration;
 
-import entity.PantryItem;
-
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Represents the expiration-check result for one pantry ingredient.
+ * Plain output values for one ingredient's expiration check.
+ * Does not expose a PantryItem entity to the presenter or view.
  */
 public class ExpirationResult {
 
@@ -16,25 +16,46 @@ public class ExpirationResult {
         UNKNOWN
     }
 
-    private final PantryItem item;
+    private final String itemId;
+    private final String itemName;
+    private final BigDecimal quantity;
+    private final String unit;
     private final LocalDate expirationDate;
     private final boolean estimated;
     private final Status status;
 
     public ExpirationResult(
-            PantryItem item,
+            String itemId,
+            String itemName,
+            BigDecimal quantity,
+            String unit,
             LocalDate expirationDate,
             boolean estimated,
             Status status) {
 
-        this.item = item;
+        this.itemId = itemId;
+        this.itemName = itemName;
+        this.quantity = quantity;
+        this.unit = unit;
         this.expirationDate = expirationDate;
         this.estimated = estimated;
         this.status = status;
     }
 
-    public PantryItem getItem() {
-        return item;
+    public String getItemId() {
+        return itemId;
+    }
+
+    public String getItemName() {
+        return itemName;
+    }
+
+    public BigDecimal getQuantity() {
+        return quantity;
+    }
+
+    public String getUnit() {
+        return unit;
     }
 
     public LocalDate getExpirationDate() {
