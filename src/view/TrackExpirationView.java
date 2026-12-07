@@ -20,830 +20,696 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * View for tracking the expiration dates of pantry ingredients.
- */
+/** View for tracking the expiration dates of pantry ingredients. */
 public class TrackExpirationView extends JPanel {
 
-    private static final Color BG = UITheme.PAGE_BG;
-    private static final Color DARK = UITheme.TEXT_PRIMARY;
-    private static final Color MUTED = UITheme.TEXT_SECONDARY;
-    private static final Color GREEN = UITheme.PRIMARY;
+  private static final Color BG = UITheme.PAGE_BG;
+  private static final Color DARK = UITheme.TEXT_PRIMARY;
+  private static final Color MUTED = UITheme.TEXT_SECONDARY;
+  private static final Color GREEN = UITheme.PRIMARY;
 
-    private static final Color RED = new Color(174, 39, 45);
-    private static final Color GRAY = new Color(100, 105, 110);
-    private static final Color AMBER = new Color(145, 105, 39);
+  private static final Color RED = new Color(174, 39, 45);
+  private static final Color GRAY = new Color(100, 105, 110);
+  private static final Color AMBER = new Color(145, 105, 39);
 
-    private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
+  private static final DateTimeFormatter DATE_FORMAT =
+      DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
 
-    private final TrackExpirationController controller;
-    private final TrackExpirationViewModel viewModel;
+  private final TrackExpirationController controller;
+  private final TrackExpirationViewModel viewModel;
 
-    private final JLabel expiredCount = countLabel();
-    private final JLabel soonCount = countLabel();
-    private final JLabel safeCount = countLabel();
-    private final JLabel unknownCount = countLabel();
+  private final JLabel expiredCount = countLabel();
+  private final JLabel soonCount = countLabel();
+  private final JLabel safeCount = countLabel();
+  private final JLabel unknownCount = countLabel();
 
-    private final JTextField searchField = new JTextField();
-    private final JPanel resultsPanel = new JPanel();
+  private final JTextField searchField = new JTextField();
+  private final JPanel resultsPanel = new JPanel();
 
-    private boolean hasChecked = false;
+  private boolean hasChecked = false;
 
-    /**
-     * Creates the expiration tracking view.
-     *
-     * @param controller controller for UC4
-     * @param viewModel view model for UC4
-     */
-    public TrackExpirationView(
-            TrackExpirationController controller,
-            TrackExpirationViewModel viewModel) {
+  /**
+   * Creates the expiration tracking view.
+   *
+   * @param controller controller for UC4
+   * @param viewModel view model for UC4
+   */
+  public TrackExpirationView(
+      TrackExpirationController controller, TrackExpirationViewModel viewModel) {
 
-        this.controller = controller;
-        this.viewModel = viewModel;
+    this.controller = controller;
+    this.viewModel = viewModel;
 
-        setLayout(new BorderLayout(0, 18));
-        setBackground(BG);
-        setBorder(new EmptyBorder(24, 24, 24, 24));
+    setLayout(new BorderLayout(0, 18));
+    setBackground(BG);
+    setBorder(new EmptyBorder(24, 24, 24, 24));
 
-        JPanel top = new JPanel();
-        top.setOpaque(false);
-        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
+    JPanel top = new JPanel();
+    top.setOpaque(false);
+    top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
 
-        top.add(createHeader());
-        top.add(Box.createVerticalStrut(22));
-        top.add(createSummary());
+    top.add(createHeader());
+    top.add(Box.createVerticalStrut(22));
+    top.add(createSummary());
 
-        add(top, BorderLayout.NORTH);
+    add(top, BorderLayout.NORTH);
 
-        JPanel main = new JPanel(new BorderLayout(0, 12));
-        main.setOpaque(false);
+    JPanel main = new JPanel(new BorderLayout(0, 12));
+    main.setOpaque(false);
 
-        main.add(createSearchBar(), BorderLayout.NORTH);
+    main.add(createSearchBar(), BorderLayout.NORTH);
 
-        resultsPanel.setOpaque(false);
-        resultsPanel.setLayout(
-                new BoxLayout(resultsPanel, BoxLayout.Y_AXIS));
+    resultsPanel.setOpaque(false);
+    resultsPanel.setLayout(new BoxLayout(resultsPanel, BoxLayout.Y_AXIS));
 
-        JScrollPane resultScroll = new JScrollPane(resultsPanel);
+    JScrollPane resultScroll = new JScrollPane(resultsPanel);
 
-        resultScroll.setBorder(null);
-        resultScroll.getViewport().setBackground(BG);
-        resultScroll.setHorizontalScrollBarPolicy(
-                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        resultScroll.getVerticalScrollBar().setUnitIncrement(20);
+    resultScroll.setBorder(null);
+    resultScroll.getViewport().setBackground(BG);
+    resultScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+    resultScroll.getVerticalScrollBar().setUnitIncrement(20);
 
-        main.add(resultScroll, BorderLayout.CENTER);
-        add(main, BorderLayout.CENTER);
+    main.add(resultScroll, BorderLayout.CENTER);
+    add(main, BorderLayout.CENTER);
 
-        // Refresh the displayed cards when the search changes.
-        searchField.getDocument().addDocumentListener(
-                new DocumentListener() {
+    // Refresh the displayed cards when the search changes.
+    searchField
+        .getDocument()
+        .addDocumentListener(
+            new DocumentListener() {
 
-                    @Override
-                    public void insertUpdate(DocumentEvent e) {
-                        renderResults();
-                    }
+              @Override
+              public void insertUpdate(DocumentEvent e) {
+                renderResults();
+              }
 
-                    @Override
-                    public void removeUpdate(DocumentEvent e) {
-                        renderResults();
-                    }
+              @Override
+              public void removeUpdate(DocumentEvent e) {
+                renderResults();
+              }
 
-                    @Override
-                    public void changedUpdate(DocumentEvent e) {
-                        renderResults();
-                    }
-                });
+              @Override
+              public void changedUpdate(DocumentEvent e) {
+                renderResults();
+              }
+            });
 
-        // Listen for UC4 results and error messages.
-        viewModel.addPropertyChangeListener(evt -> {
+    // Listen for UC4 results and error messages.
+    viewModel.addPropertyChangeListener(evt -> {
+      if ("results".equals(evt.getPropertyName())) {
+        hasChecked = true;
+        SwingUtilities.invokeLater(this::renderResults);
 
-            if ("results".equals(evt.getPropertyName())) {
-                hasChecked = true;
-                SwingUtilities.invokeLater(this::renderResults);
+      } else if ("errorMessage".equals(evt.getPropertyName())) {
 
-            } else if ("errorMessage".equals(
-                    evt.getPropertyName())) {
+        String message = viewModel.getErrorMessage();
 
-                String message = viewModel.getErrorMessage();
+        if (message != null && !message.isBlank()) {
+          SwingUtilities.invokeLater(() ->
+              JOptionPane.showMessageDialog(
+                  this, message, "Expiration Error", JOptionPane.ERROR_MESSAGE));
+        }
+      }
+    });
 
-                if (message != null && !message.isBlank()) {
-                    SwingUtilities.invokeLater(() ->
-                            JOptionPane.showMessageDialog(
-                                    this,
-                                    message,
-                                    "Expiration Error",
-                                    JOptionPane.ERROR_MESSAGE
-                            ));
-                }
-            }
-        });
+    showEmptyState("Click Check Expiration to see your ingredient freshness.");
+  }
 
-        showEmptyState(
-                "Click Check Expiration to see your ingredient freshness.");
+  // ---------------------------------------------------------
+  // Header
+  // ---------------------------------------------------------
+
+  private JPanel createHeader() {
+
+    JPanel header = new JPanel(new BorderLayout(12, 0));
+    header.setOpaque(false);
+    header.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+    JPanel titles = new JPanel();
+    titles.setOpaque(false);
+    titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
+
+    JLabel title = new JLabel("Expiration Tracking");
+    title.setFont(UITheme.TITLE_FONT);
+    title.setForeground(DARK);
+
+    JLabel subtitle =
+        new JLabel("Check the freshness of your ingredients " + "and reduce food waste.");
+
+    subtitle.setFont(UITheme.BODY_FONT);
+    subtitle.setForeground(MUTED);
+
+    titles.add(title);
+    titles.add(Box.createVerticalStrut(6));
+    titles.add(subtitle);
+
+    JButton checkButton = new JButton("↻  Check Expiration");
+    checkButton.setFont(UITheme.BUTTON_FONT);
+    checkButton.setForeground(Color.WHITE);
+    checkButton.setBackground(GREEN);
+    checkButton.setFocusPainted(false);
+
+    checkButton.putClientProperty("JButton.buttonType", "roundRect");
+
+    checkButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+    checkButton.setPreferredSize(new Dimension(192, 45));
+
+    // Check expiration only when the user clicks.
+    checkButton.addActionListener(e -> controller.checkExpiration());
+
+    header.add(titles, BorderLayout.CENTER);
+    header.add(checkButton, BorderLayout.EAST);
+
+    return header;
+  }
+
+  // ---------------------------------------------------------
+  // Summary cards
+  // ---------------------------------------------------------
+
+  private JPanel createSummary() {
+
+    JPanel row = new JPanel(new GridLayout(1, 4, 12, 0));
+    row.setOpaque(false);
+    row.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+    row.add(summaryCard("Expired", expiredCount, new Color(236, 237, 238), GRAY));
+
+    row.add(summaryCard("Expiring Soon", soonCount, new Color(250, 229, 229), RED));
+
+    row.add(summaryCard("No Warning", safeCount, new Color(232, 244, 226), GREEN));
+
+    row.add(summaryCard("Unknown", unknownCount, new Color(246, 239, 223), AMBER));
+
+    return row;
+  }
+
+  private static JLabel countLabel() {
+
+    JLabel count = new JLabel("—");
+
+    count.setFont(new Font(UITheme.FONT_FAMILY, Font.BOLD, 27));
+
+    return count;
+  }
+
+  private JPanel summaryCard(String title, JLabel count, Color background, Color textColor) {
+
+    RoundedPanel panel = new RoundedPanel(background, 18);
+
+    panel.setLayout(new BorderLayout(4, 2));
+    panel.setBorder(new EmptyBorder(14, 18, 14, 18));
+
+    count.setForeground(textColor);
+
+    JLabel label = new JLabel(title);
+    label.setFont(UITheme.BODY_FONT);
+    label.setForeground(DARK);
+
+    panel.add(count, BorderLayout.CENTER);
+    panel.add(label, BorderLayout.SOUTH);
+
+    panel.setPreferredSize(new Dimension(125, 90));
+
+    return panel;
+  }
+
+  // ---------------------------------------------------------
+  // Search bar
+  // ---------------------------------------------------------
+
+  private JPanel createSearchBar() {
+
+    RoundedPanel searchCard = new RoundedPanel(Color.WHITE, 15);
+
+    searchCard.setLayout(new BorderLayout());
+    searchCard.setBorder(new EmptyBorder(8, 14, 8, 14));
+
+    JLabel searchIcon = new JLabel("⌕  ");
+    searchIcon.setForeground(GREEN);
+    searchIcon.setFont(UITheme.SECTION_FONT);
+
+    searchField.setBorder(null);
+    searchField.setFont(UITheme.BODY_FONT);
+    searchField.setOpaque(false);
+
+    searchField.putClientProperty("JTextField.placeholderText", "Search ingredients...");
+
+    searchCard.add(searchIcon, BorderLayout.WEST);
+    searchCard.add(searchField, BorderLayout.CENTER);
+
+    searchCard.setPreferredSize(new Dimension(200, 48));
+
+    return searchCard;
+  }
+
+  // ---------------------------------------------------------
+  // Render expiration results
+  // ---------------------------------------------------------
+
+  private void renderResults() {
+
+    if (!hasChecked) {
+      showEmptyState("Click Check Expiration to see your ingredient freshness.");
+      return;
     }
 
-    // ---------------------------------------------------------
-    // Header
-    // ---------------------------------------------------------
+    List<ExpirationResult> results = viewModel.getResults();
 
-    private JPanel createHeader() {
+    expiredCount.setText(String.valueOf(count(results, ExpirationResult.Status.EXPIRED)));
 
-        JPanel header = new JPanel(new BorderLayout(12, 0));
-        header.setOpaque(false);
-        header.setAlignmentX(Component.LEFT_ALIGNMENT);
+    soonCount.setText(String.valueOf(count(results, ExpirationResult.Status.EXPIRING_SOON)));
 
-        JPanel titles = new JPanel();
-        titles.setOpaque(false);
-        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
+    safeCount.setText(String.valueOf(count(results, ExpirationResult.Status.SAFE)));
 
-        JLabel title = new JLabel("Expiration Tracking");
-        title.setFont(UITheme.TITLE_FONT);
-        title.setForeground(DARK);
+    unknownCount.setText(String.valueOf(count(results, ExpirationResult.Status.UNKNOWN)));
 
-        JLabel subtitle = new JLabel(
-                "Check the freshness of your ingredients "
-                        + "and reduce food waste.");
+    String query = searchField.getText().strip().toLowerCase(Locale.ROOT);
 
-        subtitle.setFont(UITheme.BODY_FONT);
-        subtitle.setForeground(MUTED);
+    List<ExpirationResult> filtered = new ArrayList<>();
 
-        titles.add(title);
-        titles.add(Box.createVerticalStrut(6));
-        titles.add(subtitle);
+    for (ExpirationResult result : results) {
 
-        JButton checkButton = new JButton("↻  Check Expiration");
-        checkButton.setFont(UITheme.BUTTON_FONT);
-        checkButton.setForeground(Color.WHITE);
-        checkButton.setBackground(GREEN);
-        checkButton.setFocusPainted(false);
+      // Use plain result data, not PantryItem.
+      if (result.getItemName().toLowerCase(Locale.ROOT).contains(query)) {
 
-        checkButton.putClientProperty(
-                "JButton.buttonType", "roundRect");
-
-        checkButton.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-
-        checkButton.setPreferredSize(new Dimension(192, 45));
-
-        // Check expiration only when the user clicks.
-        checkButton.addActionListener(
-                e -> controller.checkExpiration());
-
-        header.add(titles, BorderLayout.CENTER);
-        header.add(checkButton, BorderLayout.EAST);
-
-        return header;
+        filtered.add(result);
+      }
     }
 
-    // ---------------------------------------------------------
-    // Summary cards
-    // ---------------------------------------------------------
+    // Sort by expiration date, with unknown dates last.
+    filtered.sort(
+        Comparator.comparing(
+            ExpirationResult::getExpirationDate, Comparator.nullsLast(Comparator.naturalOrder())));
 
-    private JPanel createSummary() {
+    resultsPanel.removeAll();
 
-        JPanel row = new JPanel(new GridLayout(1, 4, 12, 0));
-        row.setOpaque(false);
-        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+    if (filtered.isEmpty()) {
 
-        row.add(summaryCard(
-                "Expired",
-                expiredCount,
-                new Color(236, 237, 238),
-                GRAY));
+      String message =
+          results.isEmpty()
+              ? "No ingredients found. " + "Add ingredients in Pantry Inventory."
+              : "No ingredients match your search.";
 
-        row.add(summaryCard(
-                "Expiring Soon",
-                soonCount,
-                new Color(250, 229, 229),
-                RED));
-
-        row.add(summaryCard(
-                "No Warning",
-                safeCount,
-                new Color(232, 244, 226),
-                GREEN));
-
-        row.add(summaryCard(
-                "Unknown",
-                unknownCount,
-                new Color(246, 239, 223),
-                AMBER));
-
-        return row;
+      showEmptyState(message);
+      return;
     }
 
-    private static JLabel countLabel() {
+    addGroup(
+        filtered,
+        ExpirationResult.Status.EXPIRED,
+        "Already Expired",
+        new Color(236, 237, 238),
+        GRAY);
 
-        JLabel count = new JLabel("—");
+    addGroup(
+        filtered,
+        ExpirationResult.Status.EXPIRING_SOON,
+        "Expiring Soon",
+        new Color(250, 229, 229),
+        RED);
 
-        count.setFont(new Font(
-                UITheme.FONT_FAMILY,
-                Font.BOLD,
-                27));
+    addGroup(filtered, ExpirationResult.Status.SAFE, "No Warning", new Color(232, 244, 226), GREEN);
 
-        return count;
+    addGroup(filtered, ExpirationResult.Status.UNKNOWN, "Unknown", new Color(246, 239, 223), AMBER);
+
+    resultsPanel.revalidate();
+    resultsPanel.repaint();
+  }
+
+  private static int count(List<ExpirationResult> results, ExpirationResult.Status status) {
+
+    int count = 0;
+
+    for (ExpirationResult result : results) {
+      if (result.getStatus() == status) {
+        count++;
+      }
     }
 
-    private JPanel summaryCard(
-            String title,
-            JLabel count,
-            Color background,
-            Color textColor) {
+    return count;
+  }
 
-        RoundedPanel panel = new RoundedPanel(background, 18);
+  // ---------------------------------------------------------
+  // Group cards by expiration status
+  // ---------------------------------------------------------
 
-        panel.setLayout(new BorderLayout(4, 2));
-        panel.setBorder(new EmptyBorder(14, 18, 14, 18));
+  private void addGroup(
+      List<ExpirationResult> filtered,
+      ExpirationResult.Status status,
+      String title,
+      Color groupBackground,
+      Color accent) {
 
-        count.setForeground(textColor);
+    List<ExpirationResult> group = new ArrayList<>();
 
-        JLabel label = new JLabel(title);
-        label.setFont(UITheme.BODY_FONT);
-        label.setForeground(DARK);
-
-        panel.add(count, BorderLayout.CENTER);
-        panel.add(label, BorderLayout.SOUTH);
-
-        panel.setPreferredSize(new Dimension(125, 90));
-
-        return panel;
+    for (ExpirationResult result : filtered) {
+      if (result.getStatus() == status) {
+        group.add(result);
+      }
     }
 
-    // ---------------------------------------------------------
-    // Search bar
-    // ---------------------------------------------------------
-
-    private JPanel createSearchBar() {
-
-        RoundedPanel searchCard =
-                new RoundedPanel(Color.WHITE, 15);
-
-        searchCard.setLayout(new BorderLayout());
-        searchCard.setBorder(new EmptyBorder(8, 14, 8, 14));
-
-        JLabel searchIcon = new JLabel("⌕  ");
-        searchIcon.setForeground(GREEN);
-        searchIcon.setFont(UITheme.SECTION_FONT);
-
-        searchField.setBorder(null);
-        searchField.setFont(UITheme.BODY_FONT);
-        searchField.setOpaque(false);
-
-        searchField.putClientProperty(
-                "JTextField.placeholderText",
-                "Search ingredients...");
-
-        searchCard.add(searchIcon, BorderLayout.WEST);
-        searchCard.add(searchField, BorderLayout.CENTER);
-
-        searchCard.setPreferredSize(new Dimension(200, 48));
-
-        return searchCard;
+    if (group.isEmpty()) {
+      return;
     }
 
-    // ---------------------------------------------------------
-    // Render expiration results
-    // ---------------------------------------------------------
+    JPanel wrapper = new JPanel(new BorderLayout(0, 10));
 
-    private void renderResults() {
+    wrapper.setOpaque(false);
+    wrapper.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        if (!hasChecked) {
-            showEmptyState(
-                    "Click Check Expiration to see your ingredient freshness.");
-            return;
-        }
+    wrapper.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 
-        List<ExpirationResult> results = viewModel.getResults();
+    RoundedPanel heading = new RoundedPanel(groupBackground, 14);
 
-        expiredCount.setText(String.valueOf(
-                count(results, ExpirationResult.Status.EXPIRED)));
+    heading.setLayout(new BorderLayout());
+    heading.setBorder(new EmptyBorder(10, 14, 10, 14));
 
-        soonCount.setText(String.valueOf(
-                count(results, ExpirationResult.Status.EXPIRING_SOON)));
+    JLabel name = new JLabel(title + " (" + group.size() + ")");
 
-        safeCount.setText(String.valueOf(
-                count(results, ExpirationResult.Status.SAFE)));
+    name.setFont(UITheme.SECTION_FONT);
+    name.setForeground(accent);
 
-        unknownCount.setText(String.valueOf(
-                count(results, ExpirationResult.Status.UNKNOWN)));
+    heading.add(name, BorderLayout.WEST);
+    wrapper.add(heading, BorderLayout.NORTH);
 
-        String query = searchField.getText()
-                .strip()
-                .toLowerCase(Locale.ROOT);
+    // Display two ingredient cards per row.
+    JPanel cards = new JPanel(new GridLayout(0, 2, 12, 12));
 
-        List<ExpirationResult> filtered = new ArrayList<>();
+    cards.setOpaque(false);
 
-        for (ExpirationResult result : results) {
-
-            // Use plain result data, not PantryItem.
-            if (result.getItemName()
-                    .toLowerCase(Locale.ROOT)
-                    .contains(query)) {
-
-                filtered.add(result);
-            }
-        }
-
-        // Sort by expiration date, with unknown dates last.
-        filtered.sort(
-                Comparator.comparing(
-                        ExpirationResult::getExpirationDate,
-                        Comparator.nullsLast(
-                                Comparator.naturalOrder())));
-
-        resultsPanel.removeAll();
-
-        if (filtered.isEmpty()) {
-
-            String message = results.isEmpty()
-                    ? "No ingredients found. "
-                    + "Add ingredients in Pantry Inventory."
-                    : "No ingredients match your search.";
-
-            showEmptyState(message);
-            return;
-        }
-
-        addGroup(
-                filtered,
-                ExpirationResult.Status.EXPIRED,
-                "Already Expired",
-                new Color(236, 237, 238),
-                GRAY);
-
-        addGroup(
-                filtered,
-                ExpirationResult.Status.EXPIRING_SOON,
-                "Expiring Soon",
-                new Color(250, 229, 229),
-                RED);
-
-        addGroup(
-                filtered,
-                ExpirationResult.Status.SAFE,
-                "No Warning",
-                new Color(232, 244, 226),
-                GREEN);
-
-        addGroup(
-                filtered,
-                ExpirationResult.Status.UNKNOWN,
-                "Unknown",
-                new Color(246, 239, 223),
-                AMBER);
-
-        resultsPanel.revalidate();
-        resultsPanel.repaint();
+    for (ExpirationResult result : group) {
+      cards.add(createIngredientCard(result, groupBackground, accent));
     }
 
-    private static int count(
-            List<ExpirationResult> results,
-            ExpirationResult.Status status) {
-
-        int count = 0;
-
-        for (ExpirationResult result : results) {
-            if (result.getStatus() == status) {
-                count++;
-            }
-        }
-
-        return count;
+    if (group.size() % 2 != 0) {
+      JPanel filler = new JPanel();
+      filler.setOpaque(false);
+      cards.add(filler);
     }
 
-    // ---------------------------------------------------------
-    // Group cards by expiration status
-    // ---------------------------------------------------------
+    wrapper.add(cards, BorderLayout.CENTER);
 
-    private void addGroup(
-            List<ExpirationResult> filtered,
-            ExpirationResult.Status status,
-            String title,
-            Color groupBackground,
-            Color accent) {
+    resultsPanel.add(wrapper);
+    resultsPanel.add(Box.createVerticalStrut(18));
+  }
 
-        List<ExpirationResult> group = new ArrayList<>();
+  // ---------------------------------------------------------
+  // Individual ingredient card
+  // ---------------------------------------------------------
 
-        for (ExpirationResult result : filtered) {
-            if (result.getStatus() == status) {
-                group.add(result);
-            }
-        }
+  private JPanel createIngredientCard(ExpirationResult result, Color tint, Color accent) {
 
-        if (group.isEmpty()) {
-            return;
-        }
+    RoundedPanel card = new RoundedPanel(Color.WHITE, 16);
 
-        JPanel wrapper = new JPanel(
-                new BorderLayout(0, 10));
+    card.setLayout(new BorderLayout(12, 8));
+    card.setBorder(new EmptyBorder(14, 18, 14, 18));
+    card.setPreferredSize(new Dimension(250, 170));
 
-        wrapper.setOpaque(false);
-        wrapper.setAlignmentX(Component.LEFT_ALIGNMENT);
+    // Ingredient name from ExpirationResult.
+    JLabel ingredient = new JLabel(result.getItemName());
 
-        wrapper.setMaximumSize(new Dimension(
-                Integer.MAX_VALUE,
-                Integer.MAX_VALUE));
+    ingredient.setFont(UITheme.BUTTON_FONT);
+    ingredient.setForeground(DARK);
 
-        RoundedPanel heading =
-                new RoundedPanel(groupBackground, 14);
+    card.add(ingredient, BorderLayout.NORTH);
 
-        heading.setLayout(new BorderLayout());
-        heading.setBorder(new EmptyBorder(10, 14, 10, 14));
+    JLabel foodIcon =
+        new JLabel(IngredientEmojiMapper.emojiFor(result.getItemName()), SwingConstants.CENTER);
 
-        JLabel name = new JLabel(
-                title + " (" + group.size() + ")");
+    foodIcon.setFont(new Font("Apple Color Emoji", Font.PLAIN, 32));
 
-        name.setFont(UITheme.SECTION_FONT);
-        name.setForeground(accent);
+    foodIcon.setPreferredSize(new Dimension(55, 55));
 
-        heading.add(name, BorderLayout.WEST);
-        wrapper.add(heading, BorderLayout.NORTH);
+    card.add(foodIcon, BorderLayout.WEST);
 
-        // Display two ingredient cards per row.
-        JPanel cards = new JPanel(
-                new GridLayout(0, 2, 12, 12));
+    // Quantity and expiration date.
+    JPanel details = new JPanel();
+    details.setOpaque(false);
 
-        cards.setOpaque(false);
+    details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
 
-        for (ExpirationResult result : group) {
-            cards.add(createIngredientCard(
-                    result,
-                    groupBackground,
-                    accent));
-        }
+    JLabel quantity = new JLabel("Quantity: " + formatQuantity(result));
 
-        if (group.size() % 2 != 0) {
-            JPanel filler = new JPanel();
-            filler.setOpaque(false);
-            cards.add(filler);
-        }
+    quantity.setFont(UITheme.SMALL_FONT);
+    quantity.setForeground(MUTED);
 
-        wrapper.add(cards, BorderLayout.CENTER);
+    details.add(quantity);
+    details.add(Box.createVerticalStrut(4));
 
-        resultsPanel.add(wrapper);
-        resultsPanel.add(Box.createVerticalStrut(18));
+    String dateText;
+
+    if (result.getExpirationDate() == null) {
+      dateText = "Expiration: Unknown";
+    } else {
+      dateText = "Expiration: " + result.getExpirationDate().format(DATE_FORMAT);
     }
 
-    // ---------------------------------------------------------
-    // Individual ingredient card
-    // ---------------------------------------------------------
+    JLabel date = new JLabel(dateText);
+    date.setFont(UITheme.SMALL_FONT);
+    date.setForeground(DARK);
 
-    private JPanel createIngredientCard(
-            ExpirationResult result,
-            Color tint,
-            Color accent) {
+    details.add(date);
 
-        RoundedPanel card =
-                new RoundedPanel(Color.WHITE, 16);
+    card.add(details, BorderLayout.CENTER);
 
-        card.setLayout(new BorderLayout(12, 8));
-        card.setBorder(new EmptyBorder(14, 18, 14, 18));
-        card.setPreferredSize(new Dimension(250, 170));
+    // Status badge and action buttons.
+    JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
 
-        // Ingredient name from ExpirationResult.
-        JLabel ingredient =
-                new JLabel(result.getItemName());
+    footer.setOpaque(false);
 
-        ingredient.setFont(UITheme.BUTTON_FONT);
-        ingredient.setForeground(DARK);
+    JLabel badge = new JLabel(statusText(result.getStatus()));
 
-        card.add(ingredient, BorderLayout.NORTH);
+    badge.setFont(UITheme.SMALL_FONT);
+    badge.setForeground(accent);
+    badge.setOpaque(true);
+    badge.setBackground(tint);
+    badge.setBorder(new EmptyBorder(4, 10, 4, 10));
 
-        JLabel foodIcon = new JLabel(
-                IngredientEmojiMapper.emojiFor(
-                        result.getItemName()),
-                SwingConstants.CENTER);
+    footer.add(badge);
 
-        foodIcon.setFont(new Font(
-                "Apple Color Emoji",
-                Font.PLAIN,
-                32));
+    // UNKNOWN: allow entering an expiration date.
+    if (result.getStatus() == ExpirationResult.Status.UNKNOWN) {
 
-        foodIcon.setPreferredSize(new Dimension(55, 55));
+      JButton editButton = new JButton("Edit Expiration Date");
 
-        card.add(foodIcon, BorderLayout.WEST);
+      editButton.setFont(UITheme.SMALL_FONT);
+      editButton.setForeground(Color.WHITE);
+      editButton.setBackground(GREEN);
+      editButton.setFocusPainted(false);
 
-        // Quantity and expiration date.
-        JPanel details = new JPanel();
-        details.setOpaque(false);
+      editButton.putClientProperty("JButton.buttonType", "roundRect");
 
-        details.setLayout(
-                new BoxLayout(details, BoxLayout.Y_AXIS));
+      editButton.addActionListener(
+          e -> showEditExpirationDialog(result.getItemId(), result.getItemName()));
 
-        JLabel quantity = new JLabel(
-                "Quantity: " + formatQuantity(result));
-
-        quantity.setFont(UITheme.SMALL_FONT);
-        quantity.setForeground(MUTED);
-
-        details.add(quantity);
-        details.add(Box.createVerticalStrut(4));
-
-        String dateText;
-
-        if (result.getExpirationDate() == null) {
-            dateText = "Expiration: Unknown";
-        } else {
-            dateText = "Expiration: "
-                    + result.getExpirationDate().format(DATE_FORMAT);
-        }
-
-        JLabel date = new JLabel(dateText);
-        date.setFont(UITheme.SMALL_FONT);
-        date.setForeground(DARK);
-
-        details.add(date);
-
-        card.add(details, BorderLayout.CENTER);
-
-        // Status badge and action buttons.
-        JPanel footer = new JPanel(
-                new FlowLayout(FlowLayout.LEFT, 0, 0));
-
-        footer.setOpaque(false);
-
-        JLabel badge = new JLabel(
-                statusText(result.getStatus()));
-
-        badge.setFont(UITheme.SMALL_FONT);
-        badge.setForeground(accent);
-        badge.setOpaque(true);
-        badge.setBackground(tint);
-        badge.setBorder(new EmptyBorder(4, 10, 4, 10));
-
-        footer.add(badge);
-
-        // UNKNOWN: allow entering an expiration date.
-        if (result.getStatus()
-                == ExpirationResult.Status.UNKNOWN) {
-
-            JButton editButton =
-                    new JButton("Edit Expiration Date");
-
-            editButton.setFont(UITheme.SMALL_FONT);
-            editButton.setForeground(Color.WHITE);
-            editButton.setBackground(GREEN);
-            editButton.setFocusPainted(false);
-
-            editButton.putClientProperty(
-                    "JButton.buttonType", "roundRect");
-
-            editButton.addActionListener(
-                    e -> showEditExpirationDialog(
-                            result.getItemId(),
-                            result.getItemName()));
-
-            footer.add(Box.createHorizontalStrut(12));
-            footer.add(editButton);
-        }
-
-        // EXPIRED: show the same trash icon as UC1.
-        if (result.getStatus()
-                == ExpirationResult.Status.EXPIRED) {
-
-            JButton deleteButton = new JButton(
-                    new AppIcon(
-                            AppIcon.Type.DELETE,
-                            18,
-                            UITheme.ERROR));
-
-            deleteButton.setToolTipText(
-                    "Delete expired ingredient");
-
-            deleteButton.setPreferredSize(
-                    new Dimension(34, 34));
-
-            deleteButton.setFocusPainted(false);
-            deleteButton.setBorderPainted(false);
-            deleteButton.setContentAreaFilled(false);
-
-            deleteButton.setCursor(
-                    Cursor.getPredefinedCursor(
-                            Cursor.HAND_CURSOR));
-
-            deleteButton.addActionListener(
-                    e -> confirmDeleteIngredient(
-                            result.getItemId(),
-                            result.getItemName()));
-
-            footer.add(Box.createHorizontalStrut(12));
-            footer.add(deleteButton);
-        }
-
-        card.add(footer, BorderLayout.SOUTH);
-
-        return card;
+      footer.add(Box.createHorizontalStrut(12));
+      footer.add(editButton);
     }
 
-    // ---------------------------------------------------------
-    // Formatting helpers
-    // ---------------------------------------------------------
+    // EXPIRED: show the same trash icon as UC1.
+    if (result.getStatus() == ExpirationResult.Status.EXPIRED) {
 
-    private static String statusText(
-            ExpirationResult.Status status) {
+      JButton deleteButton = new JButton(new AppIcon(AppIcon.Type.DELETE, 18, UITheme.ERROR));
 
-        return switch (status) {
-            case EXPIRED -> "Expired";
-            case EXPIRING_SOON -> "Expiring Soon";
-            case SAFE -> "No Warning";
-            case UNKNOWN -> "Unknown";
-        };
+      deleteButton.setToolTipText("Delete expired ingredient");
+
+      deleteButton.setPreferredSize(new Dimension(34, 34));
+
+      deleteButton.setFocusPainted(false);
+      deleteButton.setBorderPainted(false);
+      deleteButton.setContentAreaFilled(false);
+
+      deleteButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+      deleteButton.addActionListener(
+          e -> confirmDeleteIngredient(result.getItemId(), result.getItemName()));
+
+      footer.add(Box.createHorizontalStrut(12));
+      footer.add(deleteButton);
     }
 
-    /**
-     * Formats quantity using plain ExpirationResult values.
-     *
-     * @param result ingredient expiration result
-     * @return formatted quantity
-     */
-    private static String formatQuantity(
-            ExpirationResult result) {
+    card.add(footer, BorderLayout.SOUTH);
 
-        String quantity = result.getQuantity()
-                .stripTrailingZeros()
-                .toPlainString();
+    return card;
+  }
 
-        String unit = result.getUnit();
+  // ---------------------------------------------------------
+  // Formatting helpers
+  // ---------------------------------------------------------
 
-        if (unit == null
-                || "pcs".equalsIgnoreCase(unit)) {
+  private static String statusText(ExpirationResult.Status status) {
 
-            return quantity;
+    return switch (status) {
+      case EXPIRED -> "Expired";
+      case EXPIRING_SOON -> "Expiring Soon";
+      case SAFE -> "No Warning";
+      case UNKNOWN -> "Unknown";
+    };
+  }
+
+  /**
+   * Formats quantity using plain ExpirationResult values.
+   *
+   * @param result ingredient expiration result
+   * @return formatted quantity
+   */
+  private static String formatQuantity(ExpirationResult result) {
+
+    String quantity = result.getQuantity().stripTrailingZeros().toPlainString();
+
+    String unit = result.getUnit();
+
+    if (unit == null || "pcs".equalsIgnoreCase(unit)) {
+
+      return quantity;
+    }
+
+    return quantity + unit;
+  }
+
+  // ---------------------------------------------------------
+  // Edit expiration date
+  // ---------------------------------------------------------
+
+  /**
+   * Allows users to enter a date for an unknown ingredient.
+   *
+   * @param itemId ingredient ID
+   * @param itemName ingredient name
+   */
+  private void showEditExpirationDialog(String itemId, String itemName) {
+
+    JTextField dateField = new JTextField(15);
+
+    JPanel panel = new JPanel(new GridLayout(3, 1, 5, 8));
+
+    panel.add(new JLabel("Ingredient: " + itemName));
+
+    panel.add(new JLabel("Enter expiration date (yyyy-MM-dd):"));
+
+    panel.add(dateField);
+
+    while (true) {
+
+      int choice =
+          JOptionPane.showConfirmDialog(
+              this,
+              panel,
+              "Edit Expiration Date",
+              JOptionPane.OK_CANCEL_OPTION,
+              JOptionPane.PLAIN_MESSAGE);
+
+      if (choice != JOptionPane.OK_OPTION) {
+        return;
+      }
+
+      try {
+        String dateText = dateField.getText().trim();
+
+        if (dateText.isEmpty()) {
+          throw new IllegalArgumentException("Please enter an expiration date.");
         }
 
-        return quantity + unit;
+        LocalDate newDate = LocalDate.parse(dateText);
+
+        controller.updateExpirationDate(itemId, newDate);
+
+        return;
+
+      } catch (DateTimeParseException ex) {
+
+        JOptionPane.showMessageDialog(
+            this,
+            "Please use yyyy-MM-dd format, " + "for example 2026-12-15.",
+            "Invalid Date",
+            JOptionPane.ERROR_MESSAGE);
+
+      } catch (IllegalArgumentException ex) {
+
+        JOptionPane.showMessageDialog(
+            this, ex.getMessage(), "Invalid Input", JOptionPane.ERROR_MESSAGE);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------
+  // Delete expired ingredient
+  // ---------------------------------------------------------
+
+  /**
+   * Confirms deletion of an expired ingredient.
+   *
+   * @param itemId ingredient ID
+   * @param itemName ingredient name
+   */
+  private void confirmDeleteIngredient(String itemId, String itemName) {
+
+    int choice =
+        JOptionPane.showConfirmDialog(
+            this,
+            "Are you sure you want to delete " + itemName + " from your pantry?",
+            "Delete Expired Ingredient",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE);
+
+    if (choice == JOptionPane.YES_OPTION) {
+      controller.deleteExpiredIngredient(itemId);
+    }
+  }
+
+  // ---------------------------------------------------------
+  // Empty state
+  // ---------------------------------------------------------
+
+  private void showEmptyState(String message) {
+
+    resultsPanel.removeAll();
+
+    JLabel empty = new JLabel(message, SwingConstants.CENTER);
+
+    empty.setFont(UITheme.BODY_FONT);
+    empty.setForeground(MUTED);
+    empty.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+    empty.setBorder(new EmptyBorder(45, 8, 45, 8));
+
+    resultsPanel.add(empty);
+
+    resultsPanel.revalidate();
+    resultsPanel.repaint();
+  }
+
+  // ---------------------------------------------------------
+  // Rounded panel component
+  // ---------------------------------------------------------
+
+  private static class RoundedPanel extends JPanel {
+
+    private final Color fill;
+    private final int radius;
+
+    RoundedPanel(Color fill, int radius) {
+      this.fill = fill;
+      this.radius = radius;
+      setOpaque(false);
     }
 
-    // ---------------------------------------------------------
-    // Edit expiration date
-    // ---------------------------------------------------------
+    @Override
+    protected void paintComponent(Graphics g) {
 
-    /**
-     * Allows users to enter a date for an unknown ingredient.
-     *
-     * @param itemId ingredient ID
-     * @param itemName ingredient name
-     */
-    private void showEditExpirationDialog(
-            String itemId,
-            String itemName) {
+      super.paintComponent(g);
 
-        JTextField dateField = new JTextField(15);
+      Graphics2D g2 = (Graphics2D) g.create();
 
-        JPanel panel = new JPanel(
-                new GridLayout(3, 1, 5, 8));
+      g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        panel.add(new JLabel(
-                "Ingredient: " + itemName));
+      g2.setColor(fill);
 
-        panel.add(new JLabel(
-                "Enter expiration date (yyyy-MM-dd):"));
+      g2.fillRoundRect(0, 0, getWidth(), getHeight(), radius, radius);
 
-        panel.add(dateField);
-
-        while (true) {
-
-            int choice = JOptionPane.showConfirmDialog(
-                    this,
-                    panel,
-                    "Edit Expiration Date",
-                    JOptionPane.OK_CANCEL_OPTION,
-                    JOptionPane.PLAIN_MESSAGE);
-
-            if (choice != JOptionPane.OK_OPTION) {
-                return;
-            }
-
-            try {
-                String dateText = dateField.getText().trim();
-
-                if (dateText.isEmpty()) {
-                    throw new IllegalArgumentException(
-                            "Please enter an expiration date.");
-                }
-
-                LocalDate newDate =
-                        LocalDate.parse(dateText);
-
-                controller.updateExpirationDate(
-                        itemId,
-                        newDate);
-
-                return;
-
-            } catch (DateTimeParseException ex) {
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Please use yyyy-MM-dd format, "
-                                + "for example 2026-12-15.",
-                        "Invalid Date",
-                        JOptionPane.ERROR_MESSAGE);
-
-            } catch (IllegalArgumentException ex) {
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        ex.getMessage(),
-                        "Invalid Input",
-                        JOptionPane.ERROR_MESSAGE);
-            }
-        }
+      g2.dispose();
     }
-
-    // ---------------------------------------------------------
-    // Delete expired ingredient
-    // ---------------------------------------------------------
-
-    /**
-     * Confirms deletion of an expired ingredient.
-     *
-     * @param itemId ingredient ID
-     * @param itemName ingredient name
-     */
-    private void confirmDeleteIngredient(
-            String itemId,
-            String itemName) {
-
-        int choice = JOptionPane.showConfirmDialog(
-                this,
-                "Are you sure you want to delete "
-                        + itemName
-                        + " from your pantry?",
-                "Delete Expired Ingredient",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE);
-
-        if (choice == JOptionPane.YES_OPTION) {
-            controller.deleteExpiredIngredient(itemId);
-        }
-    }
-
-    // ---------------------------------------------------------
-    // Empty state
-    // ---------------------------------------------------------
-
-    private void showEmptyState(String message) {
-
-        resultsPanel.removeAll();
-
-        JLabel empty = new JLabel(
-                message,
-                SwingConstants.CENTER);
-
-        empty.setFont(UITheme.BODY_FONT);
-        empty.setForeground(MUTED);
-        empty.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        empty.setBorder(
-                new EmptyBorder(45, 8, 45, 8));
-
-        resultsPanel.add(empty);
-
-        resultsPanel.revalidate();
-        resultsPanel.repaint();
-    }
-
-    // ---------------------------------------------------------
-    // Rounded panel component
-    // ---------------------------------------------------------
-
-    private static class RoundedPanel extends JPanel {
-
-        private final Color fill;
-        private final int radius;
-
-        RoundedPanel(Color fill, int radius) {
-            this.fill = fill;
-            this.radius = radius;
-            setOpaque(false);
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-
-            super.paintComponent(g);
-
-            Graphics2D g2 = (Graphics2D) g.create();
-
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON);
-
-            g2.setColor(fill);
-
-            g2.fillRoundRect(
-                    0,
-                    0,
-                    getWidth(),
-                    getHeight(),
-                    radius,
-                    radius);
-
-            g2.dispose();
-        }
-    }
+  }
 }

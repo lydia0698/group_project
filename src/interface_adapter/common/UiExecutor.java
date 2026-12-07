@@ -1,11 +1,9 @@
 package interface_adapter.common;
 
-/**
- * Runs updates on the UI thread without depending on a UI framework.
- */
+/** Runs updates on the UI thread without depending on a UI framework. */
 public interface UiExecutor {
 
-    boolean isUiThread();
+  boolean isUiThread();
 
-    void execute(Runnable action);
+  void execute(Runnable action);
 }

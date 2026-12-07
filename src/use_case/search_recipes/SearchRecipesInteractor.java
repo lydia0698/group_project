@@ -1,4 +1,3 @@
-
 package use_case.search_recipes;
 
 import entity.PantryItem;
@@ -16,216 +15,187 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class SearchRecipesInteractor
-        implements SearchRecipesInputBoundary {
+public class SearchRecipesInteractor implements SearchRecipesInputBoundary {
 
-    private final PantryRepository pantryRepository;
-    private final RecipeIngredientSearchGateway searchGateway;
-    private final RecipeGateway recipeGateway;
-    private final SearchRecipesOutputBoundary presenter;
+  private final PantryRepository pantryRepository;
+  private final RecipeIngredientSearchGateway searchGateway;
+  private final RecipeGateway recipeGateway;
+  private final SearchRecipesOutputBoundary presenter;
 
-    public SearchRecipesInteractor(
-            PantryRepository pantryRepository,
-            RecipeIngredientSearchGateway searchGateway,
-            RecipeGateway recipeGateway,
-            SearchRecipesOutputBoundary presenter) {
+  public SearchRecipesInteractor(
+      PantryRepository pantryRepository,
+      RecipeIngredientSearchGateway searchGateway,
+      RecipeGateway recipeGateway,
+      SearchRecipesOutputBoundary presenter) {
 
-        this.pantryRepository = pantryRepository;
-        this.searchGateway = searchGateway;
-        this.recipeGateway = recipeGateway;
-        this.presenter = presenter;
+    this.pantryRepository = pantryRepository;
+    this.searchGateway = searchGateway;
+    this.recipeGateway = recipeGateway;
+    this.presenter = presenter;
+  }
+
+  @Override
+  public void loadPantryIngredients() {
+
+    List<String> ingredients =
+        pantryRepository.findAll().stream().map(PantryItem::getName).distinct().sorted().toList();
+
+    presenter.presentPantryIngredients(new SearchRecipesOutputData(ingredients, List.of(), null));
+  }
+
+  @Override
+  public void searchByIngredients(SearchRecipesInputData inputData) {
+
+    List<String> ingredients = inputData.ingredients();
+
+    if (ingredients == null || ingredients.isEmpty()) {
+      presenter.presentError("Please select an ingredient.");
+      return;
     }
 
-    @Override
-    public void loadPantryIngredients() {
+    Set<String> uniqueIngredients = new LinkedHashSet<>();
 
-        List<String> ingredients = pantryRepository.findAll()
-                .stream()
-                .map(PantryItem::getName)
-                .distinct()
-                .sorted()
-                .toList();
+    for (String ingredient : ingredients) {
 
-        presenter.presentPantryIngredients(
-                new SearchRecipesOutputData(
-                        ingredients, List.of(), null));
+      if (ingredient == null || ingredient.isBlank()) {
+        presenter.presentError("Invalid ingredient.");
+        return;
+      }
+
+      uniqueIngredients.add(ingredient.trim());
     }
 
-    @Override
-    public void searchByIngredients(SearchRecipesInputData inputData) {
+    try {
 
-        List<String> ingredients = inputData.ingredients();
+      List<RecipeSummary> recipes = findMatchingRecipes(uniqueIngredients);
 
-        if (ingredients == null || ingredients.isEmpty()) {
-            presenter.presentError("Please select an ingredient.");
-            return;
+      recipes = sortByMatchRate(recipes);
+
+      List<RecipeSummaryOutputData> results =
+          recipes.stream()
+              .map(recipe ->
+                  new RecipeSummaryOutputData(
+                      recipe.getId(), recipe.getName(), recipe.getImageUrl()))
+              .toList();
+
+      presenter.presentSearchResults(new SearchRecipesOutputData(List.of(), results, null));
+
+    } catch (IllegalStateException | IllegalArgumentException e) {
+
+      presenter.presentError("Unable to search for recipes.");
+    }
+  }
+
+  private List<RecipeSummary> findMatchingRecipes(Set<String> ingredients) {
+
+    Map<String, RecipeSummary> matchingRecipes = new LinkedHashMap<>();
+
+    boolean firstIngredient = true;
+
+    for (String ingredient : ingredients) {
+
+      List<RecipeSummary> results = searchGateway.searchByIngredient(ingredient);
+
+      if (firstIngredient) {
+
+        for (RecipeSummary recipe : results) {
+          matchingRecipes.put(recipe.getId(), recipe);
         }
 
-        Set<String> uniqueIngredients = new LinkedHashSet<>();
+        firstIngredient = false;
 
-        for (String ingredient : ingredients) {
+      } else {
 
-            if (ingredient == null || ingredient.isBlank()) {
-                presenter.presentError("Invalid ingredient.");
-                return;
-            }
+        Set<String> currentRecipeIds = new HashSet<>();
 
-            uniqueIngredients.add(ingredient.trim());
+        for (RecipeSummary recipe : results) {
+          currentRecipeIds.add(recipe.getId());
         }
 
-        try {
+        matchingRecipes.keySet().retainAll(currentRecipeIds);
+      }
 
-            List<RecipeSummary> recipes =
-                    findMatchingRecipes(uniqueIngredients);
+      // Stop searching if no common recipes remain.
 
-            recipes = sortByMatchRate(recipes);
-
-            List<RecipeSummaryOutputData> results = recipes.stream()
-                    .map(recipe -> new RecipeSummaryOutputData(
-                            recipe.getId(),
-                            recipe.getName(),
-                            recipe.getImageUrl()))
-                    .toList();
-
-            presenter.presentSearchResults(
-                    new SearchRecipesOutputData(
-                            List.of(), results, null));
-
-        } catch (IllegalStateException | IllegalArgumentException e) {
-
-            presenter.presentError("Unable to search for recipes.");
-        }
+      if (matchingRecipes.isEmpty()) {
+        break;
+      }
     }
 
-    private List<RecipeSummary> findMatchingRecipes(
-            Set<String> ingredients) {
+    return new ArrayList<>(matchingRecipes.values());
+  }
 
-        Map<String, RecipeSummary> matchingRecipes =
-                new LinkedHashMap<>();
+  private List<RecipeSummary> sortByMatchRate(List<RecipeSummary> recipes) {
 
-        boolean firstIngredient = true;
-
-        for (String ingredient : ingredients) {
-
-            List<RecipeSummary> results =
-                    searchGateway.searchByIngredient(ingredient);
-
-            if (firstIngredient) {
-
-                for (RecipeSummary recipe : results) {
-                    matchingRecipes.put(
-                            recipe.getId(), recipe);
-                }
-
-                firstIngredient = false;
-
-            } else {
-
-                Set<String> currentRecipeIds = new HashSet<>();
-
-                for (RecipeSummary recipe : results) {
-                    currentRecipeIds.add(recipe.getId());
-                }
-
-                matchingRecipes.keySet()
-                        .retainAll(currentRecipeIds);
-            }
-
-            // Stop searching if no common recipes remain.
-
-            if (matchingRecipes.isEmpty()) {
-                break;
-            }
-        }
-
-        return new ArrayList<>(matchingRecipes.values());
+    if (recipes.size() <= 1) {
+      return recipes;
     }
 
-    private List<RecipeSummary> sortByMatchRate(
-            List<RecipeSummary> recipes) {
+    RecipeMatchCalculator calculator = new RecipeMatchCalculator(pantryRepository.findAll());
 
-        if (recipes.size() <= 1) {
-            return recipes;
+    Map<String, Double> matchRates = new LinkedHashMap<>();
+
+    for (RecipeSummary summary : recipes) {
+
+      double matchRate = -1.0;
+
+      try {
+        Recipe recipe = recipeGateway.findById(summary.getId());
+
+        if (recipe != null) {
+          matchRate = calculator.calculate(recipe);
         }
 
-        RecipeMatchCalculator calculator =
-                new RecipeMatchCalculator(
-                        pantryRepository.findAll());
+      } catch (IllegalStateException | IllegalArgumentException e) {
+        // Recipes with unavailable details are ranked last.
+      }
 
-        Map<String, Double> matchRates =
-                new LinkedHashMap<>();
-
-        for (RecipeSummary summary : recipes) {
-
-            double matchRate = -1.0;
-
-            try {
-                Recipe recipe =
-                        recipeGateway.findById(summary.getId());
-
-                if (recipe != null) {
-                    matchRate = calculator.calculate(recipe);
-                }
-
-            } catch (IllegalStateException | IllegalArgumentException e) {
-                // Recipes with unavailable details are ranked last.
-            }
-
-            matchRates.put(summary.getId(), matchRate);
-        }
-
-        List<RecipeSummary> sortedRecipes =
-                new ArrayList<>(recipes);
-
-        sortedRecipes.sort((first, second) ->
-                Double.compare(
-                        matchRates.get(second.getId()),
-                        matchRates.get(first.getId())));
-
-        return sortedRecipes;
+      matchRates.put(summary.getId(), matchRate);
     }
 
-    @Override
-    public void selectRecipe(SelectRecipeInputData inputData) {
+    List<RecipeSummary> sortedRecipes = new ArrayList<>(recipes);
 
-        String recipeId = inputData.recipeId();
+    sortedRecipes.sort((first, second) ->
+        Double.compare(matchRates.get(second.getId()), matchRates.get(first.getId())));
 
-        if (recipeId == null || recipeId.isBlank()) {
-            presenter.presentError("Please select a recipe.");
-            return;
-        }
+    return sortedRecipes;
+  }
 
-        try {
+  @Override
+  public void selectRecipe(SelectRecipeInputData inputData) {
 
-            Recipe recipe = recipeGateway.findById(recipeId);
+    String recipeId = inputData.recipeId();
 
-            if (recipe == null) {
-                presenter.presentError("Recipe not found.");
-                return;
-            }
-
-            List<RecipeIngredientOutputData> ingredients =
-                    recipe.getIngredients().stream()
-                            .map(ingredient -> new RecipeIngredientOutputData(
-                                    ingredient.getName(),
-                                    ingredient.getRecipeAmount()))
-                            .toList();
-
-            RecipeDetailsOutputData details =
-                    new RecipeDetailsOutputData(
-                            recipe.getId(),
-                            recipe.getName(),
-                            ingredients,
-                            recipe.getInstructions());
-
-            presenter.presentRecipeDetails(
-                    new SearchRecipesOutputData(
-                            List.of(), List.of(), details));
-
-        } catch (IllegalStateException | IllegalArgumentException e) {
-
-            presenter.presentError(
-                    "Unable to retrieve recipe details.");
-        }
+    if (recipeId == null || recipeId.isBlank()) {
+      presenter.presentError("Please select a recipe.");
+      return;
     }
+
+    try {
+
+      Recipe recipe = recipeGateway.findById(recipeId);
+
+      if (recipe == null) {
+        presenter.presentError("Recipe not found.");
+        return;
+      }
+
+      List<RecipeIngredientOutputData> ingredients =
+          recipe.getIngredients().stream()
+              .map(ingredient ->
+                  new RecipeIngredientOutputData(
+                      ingredient.getName(), ingredient.getRecipeAmount()))
+              .toList();
+
+      RecipeDetailsOutputData details =
+          new RecipeDetailsOutputData(
+              recipe.getId(), recipe.getName(), ingredients, recipe.getInstructions());
+
+      presenter.presentRecipeDetails(new SearchRecipesOutputData(List.of(), List.of(), details));
+
+    } catch (IllegalStateException | IllegalArgumentException e) {
+
+      presenter.presentError("Unable to retrieve recipe details.");
+    }
+  }
 }

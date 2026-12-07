@@ -7,13 +7,8 @@ import java.util.Optional;
 
 public interface ShelfLifeDataAccessInterface {
 
-    Optional<ShelfLifeEstimate> getShelfLifeEstimate(
-            String ingredientName,
-            StorageCondition storageCondition
-    );
+  Optional<ShelfLifeEstimate> getShelfLifeEstimate(
+      String ingredientName, StorageCondition storageCondition);
 
-    OptionalInt getShelfLifeDays(
-            String ingredientName,
-            StorageCondition storageCondition
-    );
+  OptionalInt getShelfLifeDays(String ingredientName, StorageCondition storageCondition);
 }

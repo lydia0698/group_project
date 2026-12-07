@@ -11,54 +11,49 @@ import java.util.Set;
 
 public class RecipeMatchCalculator {
 
-    private final Set<String> availableIngredients =
-            new HashSet<>();
+  private final Set<String> availableIngredients = new HashSet<>();
 
-    public RecipeMatchCalculator(List<PantryItem> pantryItems) {
+  public RecipeMatchCalculator(List<PantryItem> pantryItems) {
 
-        for (PantryItem item : pantryItems) {
+    for (PantryItem item : pantryItems) {
 
-            if (item.getQuantity().signum() > 0) {
-                availableIngredients.add(
-                        normalize(item.getName()));
-            }
-        }
+      if (item.getQuantity().signum() > 0) {
+        availableIngredients.add(normalize(item.getName()));
+      }
+    }
+  }
+
+  public double calculate(Recipe recipe) {
+
+    Set<String> requiredIngredients = new HashSet<>();
+
+    for (RecipeIngredient ingredient : recipe.getIngredients()) {
+
+      String name = normalize(ingredient.getName());
+
+      if (!name.isEmpty()) {
+        requiredIngredients.add(name);
+      }
     }
 
-    public double calculate(Recipe recipe) {
-
-        Set<String> requiredIngredients = new HashSet<>();
-
-        for (RecipeIngredient ingredient
-                : recipe.getIngredients()) {
-
-            String name = normalize(ingredient.getName());
-
-            if (!name.isEmpty()) {
-                requiredIngredients.add(name);
-            }
-        }
-
-        if (requiredIngredients.isEmpty()) {
-            return 0.0;
-        }
-
-        int matched = 0;
-
-        for (String ingredient : requiredIngredients) {
-
-            if (availableIngredients.contains(ingredient)) {
-                matched++;
-            }
-        }
-
-        return (double) matched / requiredIngredients.size();
+    if (requiredIngredients.isEmpty()) {
+      return 0.0;
     }
 
-    private String normalize(String ingredient) {
+    int matched = 0;
 
-        return ingredient == null
-                ? ""
-                : ingredient.trim().toLowerCase(Locale.ROOT);
+    for (String ingredient : requiredIngredients) {
+
+      if (availableIngredients.contains(ingredient)) {
+        matched++;
+      }
     }
+
+    return (double) matched / requiredIngredients.size();
+  }
+
+  private String normalize(String ingredient) {
+
+    return ingredient == null ? "" : ingredient.trim().toLowerCase(Locale.ROOT);
+  }
 }

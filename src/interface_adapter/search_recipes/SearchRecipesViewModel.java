@@ -1,81 +1,67 @@
 package interface_adapter.search_recipes;
 
-
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
 
 public class SearchRecipesViewModel {
 
-    public record RecipeSummaryDisplay(
-            String id,
-            String name,
-            String imageUrl) {
+  public record RecipeSummaryDisplay(String id, String name, String imageUrl) {}
+
+  public record RecipeIngredientDisplay(String name, String recipeAmount) {}
+
+  public record RecipeDetailsDisplay(
+      String id, String name, List<RecipeIngredientDisplay> ingredients, String instructions) {
+
+    public RecipeDetailsDisplay {
+      ingredients = List.copyOf(ingredients);
     }
+  }
 
-    public record RecipeIngredientDisplay(
-            String name,
-            String recipeAmount) {
-    }
+  private List<String> pantryIngredients = List.of();
+  private List<RecipeSummaryDisplay> recipes = List.of();
+  private RecipeDetailsDisplay selectedRecipe;
+  private String errorMessage = "";
 
-    public record RecipeDetailsDisplay(
-            String id,
-            String name,
-            List<RecipeIngredientDisplay> ingredients,
-            String instructions) {
+  private final PropertyChangeSupport support = new PropertyChangeSupport(this);
 
-        public RecipeDetailsDisplay {
-            ingredients = List.copyOf(ingredients);
-        }
-    }
+  public List<String> getPantryIngredients() {
+    return pantryIngredients;
+  }
 
+  public void setPantryIngredients(List<String> ingredients) {
+    this.pantryIngredients = List.copyOf(ingredients);
+  }
 
-    private List<String> pantryIngredients = List.of();
-    private List<RecipeSummaryDisplay> recipes = List.of();
-    private RecipeDetailsDisplay selectedRecipe;
-    private String errorMessage = "";
+  public List<RecipeSummaryDisplay> getRecipes() {
+    return recipes;
+  }
 
-    private final PropertyChangeSupport support =
-            new PropertyChangeSupport(this);
+  public void setRecipes(List<RecipeSummaryDisplay> recipes) {
+    this.recipes = List.copyOf(recipes);
+  }
 
-    public List<String> getPantryIngredients() {
-        return pantryIngredients;
-    }
+  public RecipeDetailsDisplay getSelectedRecipe() {
+    return selectedRecipe;
+  }
 
-    public void setPantryIngredients(List<String> ingredients) {
-        this.pantryIngredients = List.copyOf(ingredients);
-    }
+  public void setSelectedRecipe(RecipeDetailsDisplay selectedRecipe) {
+    this.selectedRecipe = selectedRecipe;
+  }
 
-    public List<RecipeSummaryDisplay> getRecipes() {
-        return recipes;
-    }
+  public String getErrorMessage() {
+    return errorMessage;
+  }
 
-    public void setRecipes(List<RecipeSummaryDisplay> recipes) {
-        this.recipes = List.copyOf(recipes);
-    }
+  public void setErrorMessage(String errorMessage) {
+    this.errorMessage = errorMessage;
+  }
 
-    public RecipeDetailsDisplay getSelectedRecipe() {
-        return selectedRecipe;
-    }
+  public void addPropertyChangeListener(PropertyChangeListener listener) {
+    support.addPropertyChangeListener(listener);
+  }
 
-    public void setSelectedRecipe(RecipeDetailsDisplay selectedRecipe) {
-        this.selectedRecipe = selectedRecipe;
-    }
-
-    public String getErrorMessage() {
-        return errorMessage;
-    }
-
-    public void setErrorMessage(String errorMessage) {
-        this.errorMessage = errorMessage;
-    }
-
-    public void addPropertyChangeListener(
-            PropertyChangeListener listener) {
-        support.addPropertyChangeListener(listener);
-    }
-
-    public void firePropertyChanged() {
-        support.firePropertyChange("state", null, this);
-    }
+  public void firePropertyChanged() {
+    support.firePropertyChange("state", null, this);
+  }
 }

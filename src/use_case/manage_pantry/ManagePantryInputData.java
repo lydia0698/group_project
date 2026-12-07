@@ -5,77 +5,72 @@ import java.time.LocalDate;
 
 public class ManagePantryInputData {
 
-    private final String id;
-    private final String name;
-    private final BigDecimal quantity;
-    private final String unit;
-    private final LocalDate expirationDate;
-    private final String storageCondition;
-    private final LocalDate purchaseDate;
-    private final LocalDate storageStartDate;
+  private final String id;
+  private final String name;
+  private final BigDecimal quantity;
+  private final String unit;
+  private final LocalDate expirationDate;
+  private final String storageCondition;
+  private final LocalDate purchaseDate;
+  private final LocalDate storageStartDate;
 
-    // Original constructor: preserve compatibility.
-    public ManagePantryInputData(
-            String id,
-            String name,
-            BigDecimal quantity,
-            String unit,
-            LocalDate expirationDate) {
+  // Original constructor: preserve compatibility.
+  public ManagePantryInputData(
+      String id, String name, BigDecimal quantity, String unit, LocalDate expirationDate) {
 
-        this(id, name, quantity, unit,
-                expirationDate, null, null, null);
-    }
+    this(id, name, quantity, unit, expirationDate, null, null, null);
+  }
 
-    // New constructor.
-    public ManagePantryInputData(
-            String id,
-            String name,
-            BigDecimal quantity,
-            String unit,
-            LocalDate expirationDate,
-            String storageCondition,
-            LocalDate purchaseDate,
-            LocalDate storageStartDate) {
+  // New constructor.
+  public ManagePantryInputData(
+      String id,
+      String name,
+      BigDecimal quantity,
+      String unit,
+      LocalDate expirationDate,
+      String storageCondition,
+      LocalDate purchaseDate,
+      LocalDate storageStartDate) {
 
-        this.id = id;
-        this.name = name;
-        this.quantity = quantity;
-        this.unit = unit;
-        this.expirationDate = expirationDate;
-        this.storageCondition = storageCondition;
-        this.purchaseDate = purchaseDate;
-        this.storageStartDate = storageStartDate;
-    }
+    this.id = id;
+    this.name = name;
+    this.quantity = quantity;
+    this.unit = unit;
+    this.expirationDate = expirationDate;
+    this.storageCondition = storageCondition;
+    this.purchaseDate = purchaseDate;
+    this.storageStartDate = storageStartDate;
+  }
 
-    public String getId() {
-        return id;
-    }
+  public String getId() {
+    return id;
+  }
 
-    public String getName() {
-        return name;
-    }
+  public String getName() {
+    return name;
+  }
 
-    public BigDecimal getQuantity() {
-        return quantity;
-    }
+  public BigDecimal getQuantity() {
+    return quantity;
+  }
 
-    public String getUnit() {
-        return unit;
-    }
+  public String getUnit() {
+    return unit;
+  }
 
-    public LocalDate getExpirationDate() {
-        return expirationDate;
-    }
+  public LocalDate getExpirationDate() {
+    return expirationDate;
+  }
 
-    public String getStorageCondition() {
-        return storageCondition;
-    }
+  public String getStorageCondition() {
+    return storageCondition;
+  }
 
-    public LocalDate getPurchaseDate() {
-        return purchaseDate;
-    }
+  public LocalDate getPurchaseDate() {
+    return purchaseDate;
+  }
 
-    public LocalDate getStorageStartDate() {
-        return storageStartDate;
-    }
+  public LocalDate getStorageStartDate() {
+    return storageStartDate;
+  }
 }

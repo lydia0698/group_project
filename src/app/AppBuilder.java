@@ -45,137 +45,100 @@ import view.threading.SwingBackgroundTaskExecutor;
 
 public class AppBuilder {
 
-    public static MainFrame build() {
-        UiExecutor uiExecutor = new SwingUiExecutor();
-        BackgroundTaskExecutor backgroundExecutor =
-                new SwingBackgroundTaskExecutor(uiExecutor);
+  public static MainFrame build() {
+    UiExecutor uiExecutor = new SwingUiExecutor();
+    BackgroundTaskExecutor backgroundExecutor = new SwingBackgroundTaskExecutor(uiExecutor);
 
-        // Shared pantry repository
-        PantryRepository repository = new JsonPantryRepository();
+    // Shared pantry repository
+    PantryRepository repository = new JsonPantryRepository();
 
-        ShelfLifeDataAccessInterface shelfLifeDataAccess =
-                new FoodKeeperDataAccessObject();
+    ShelfLifeDataAccessInterface shelfLifeDataAccess = new FoodKeeperDataAccessObject();
 
-        // UC1: Manage Pantry
-        ManagePantryViewModel pantryViewModel =
-                new ManagePantryViewModel();
+    // UC1: Manage Pantry
+    ManagePantryViewModel pantryViewModel = new ManagePantryViewModel();
 
-        ManagePantryPresenter pantryPresenter =
-                new ManagePantryPresenter(pantryViewModel);
+    ManagePantryPresenter pantryPresenter = new ManagePantryPresenter(pantryViewModel);
 
-        ManagePantryInteractor pantryInteractor =
-                new ManagePantryInteractor(repository, pantryPresenter);
+    ManagePantryInteractor pantryInteractor =
+        new ManagePantryInteractor(repository, pantryPresenter);
 
-        ManagePantryController pantryController =
-                new ManagePantryController(pantryInteractor);
+    ManagePantryController pantryController = new ManagePantryController(pantryInteractor);
 
-        ManagePantryView pantryView =
-                new ManagePantryView(pantryController, pantryViewModel);
+    ManagePantryView pantryView = new ManagePantryView(pantryController, pantryViewModel);
 
-        // UC3: Generate Shopping List
-        GenerateShoppingListViewModel shoppingViewModel =
-                new GenerateShoppingListViewModel();
+    // UC3: Generate Shopping List
+    GenerateShoppingListViewModel shoppingViewModel = new GenerateShoppingListViewModel();
 
-        GenerateShoppingListPresenter shoppingPresenter =
-                new GenerateShoppingListPresenter(
-                        shoppingViewModel,
-                        uiExecutor);
+    GenerateShoppingListPresenter shoppingPresenter =
+        new GenerateShoppingListPresenter(shoppingViewModel, uiExecutor);
 
-        TheMealDbGateway recipeGateway = new TheMealDbGateway();
-        // Share recipe-detail caching across UC2 and UC3. Searches stay live.
-        RecipeGateway cachedRecipeGateway =
-                new CachingRecipeGateway(recipeGateway);
+    TheMealDbGateway recipeGateway = new TheMealDbGateway();
+    // Share recipe-detail caching across UC2 and UC3. Searches stay live.
+    RecipeGateway cachedRecipeGateway = new CachingRecipeGateway(recipeGateway);
 
-        // UC2: Search Recipes by Pantry Ingredients
-        SearchRecipesViewModel recipesViewModel =
-                new SearchRecipesViewModel();
+    // UC2: Search Recipes by Pantry Ingredients
+    SearchRecipesViewModel recipesViewModel = new SearchRecipesViewModel();
 
-        SearchRecipesPresenter recipesPresenter =
-                new SearchRecipesPresenter(recipesViewModel, uiExecutor);
+    SearchRecipesPresenter recipesPresenter =
+        new SearchRecipesPresenter(recipesViewModel, uiExecutor);
 
-        SearchRecipesInteractor recipesInteractor =
-                new SearchRecipesInteractor(
-                        repository,
-                        recipeGateway,
-                        cachedRecipeGateway,
-                        recipesPresenter);
+    SearchRecipesInteractor recipesInteractor =
+        new SearchRecipesInteractor(
+            repository, recipeGateway, cachedRecipeGateway, recipesPresenter);
 
-        SearchRecipesController recipesController =
-                new SearchRecipesController(recipesInteractor);
+    SearchRecipesController recipesController = new SearchRecipesController(recipesInteractor);
 
-        SearchRecipesView recipesView =
-                new SearchRecipesView(
-                        recipesController,
-                        recipesViewModel);
+    SearchRecipesView recipesView = new SearchRecipesView(recipesController, recipesViewModel);
 
-        GenerateShoppingListInteractor shoppingInteractor =
-                new GenerateShoppingListInteractor(
-                        repository,
-                        cachedRecipeGateway,
-                        shoppingPresenter
-                );
+    GenerateShoppingListInteractor shoppingInteractor =
+        new GenerateShoppingListInteractor(repository, cachedRecipeGateway, shoppingPresenter);
 
-        GenerateShoppingListController shoppingController =
-                new GenerateShoppingListController(
-                        shoppingInteractor);
+    GenerateShoppingListController shoppingController =
+        new GenerateShoppingListController(shoppingInteractor);
 
-        // UC3: Search Recipes by Name
-        SearchShoppingRecipesViewModel searchViewModel =
-                new SearchShoppingRecipesViewModel();
+    // UC3: Search Recipes by Name
+    SearchShoppingRecipesViewModel searchViewModel = new SearchShoppingRecipesViewModel();
 
-        SearchShoppingRecipesPresenter searchPresenter =
-                new SearchShoppingRecipesPresenter(
-                        searchViewModel,
-                        uiExecutor);
+    SearchShoppingRecipesPresenter searchPresenter =
+        new SearchShoppingRecipesPresenter(searchViewModel, uiExecutor);
 
-        SearchShoppingRecipesInteractor searchInteractor =
-                new SearchShoppingRecipesInteractor(
-                        recipeGateway,
-                        searchPresenter);
+    SearchShoppingRecipesInteractor searchInteractor =
+        new SearchShoppingRecipesInteractor(recipeGateway, searchPresenter);
 
-        SearchShoppingRecipesController searchController =
-                new SearchShoppingRecipesController(
-                        searchInteractor);
+    SearchShoppingRecipesController searchController =
+        new SearchShoppingRecipesController(searchInteractor);
 
-        ShoppingListView shoppingView =
-                new ShoppingListView(
-                        shoppingController,
-                        shoppingViewModel,
-                        searchController,
-                        searchViewModel,
-                        backgroundExecutor);
+    ShoppingListView shoppingView =
+        new ShoppingListView(
+            shoppingController,
+            shoppingViewModel,
+            searchController,
+            searchViewModel,
+            backgroundExecutor);
 
-        // UC4: Track Expiration Dates
-        TrackExpirationViewModel expirationViewModel =
-                new TrackExpirationViewModel();
+    // UC4: Track Expiration Dates
+    TrackExpirationViewModel expirationViewModel = new TrackExpirationViewModel();
 
-        TrackExpirationPresenter expirationPresenter =
-                new TrackExpirationPresenter(expirationViewModel);
+    TrackExpirationPresenter expirationPresenter =
+        new TrackExpirationPresenter(expirationViewModel);
 
-        // Create interactor with three arguments
-        TrackExpirationInteractor expirationInteractor =
-                new TrackExpirationInteractor(
-                        repository,
-                        expirationPresenter,
-                        shelfLifeDataAccess
-                );
+    // Create interactor with three arguments
+    TrackExpirationInteractor expirationInteractor =
+        new TrackExpirationInteractor(repository, expirationPresenter, shelfLifeDataAccess);
 
-        TrackExpirationController expirationController =
-                new TrackExpirationController(expirationInteractor);
+    TrackExpirationController expirationController =
+        new TrackExpirationController(expirationInteractor);
 
-        TrackExpirationView expirationView =
-                new TrackExpirationView(
-                        expirationController,
-                        expirationViewModel
-                );
+    TrackExpirationView expirationView =
+        new TrackExpirationView(expirationController, expirationViewModel);
 
-        // Build main window
-        MainFrame mainFrame = new MainFrame(pantryView);
+    // Build main window
+    MainFrame mainFrame = new MainFrame(pantryView);
 
-        mainFrame.addRecipesTab(recipesView);
-        mainFrame.addShoppingListTab(shoppingView);
-        mainFrame.addExpirationTab(expirationView);
+    mainFrame.addRecipesTab(recipesView);
+    mainFrame.addShoppingListTab(shoppingView);
+    mainFrame.addExpirationTab(expirationView);
 
-        return mainFrame;
-    }
+    return mainFrame;
+  }
 }

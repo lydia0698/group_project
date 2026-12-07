@@ -1,4 +1,3 @@
 package use_case.search_recipes;
 
-public record SelectRecipeInputData(String recipeId) {
-}
+public record SelectRecipeInputData(String recipeId) {}

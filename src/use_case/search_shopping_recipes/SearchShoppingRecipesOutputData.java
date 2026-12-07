@@ -4,15 +4,14 @@ import java.util.List;
 
 public final class SearchShoppingRecipesOutputData {
 
-    private final List<ShoppingRecipeOutputData> recipes;
+  private final List<ShoppingRecipeOutputData> recipes;
 
-    public SearchShoppingRecipesOutputData(
-            List<ShoppingRecipeOutputData> recipes) {
+  public SearchShoppingRecipesOutputData(List<ShoppingRecipeOutputData> recipes) {
 
-        this.recipes = List.copyOf(recipes);
-    }
+    this.recipes = List.copyOf(recipes);
+  }
 
-    public List<ShoppingRecipeOutputData> getRecipes() {
-        return recipes;
-    }
+  public List<ShoppingRecipeOutputData> getRecipes() {
+    return recipes;
+  }
 }

@@ -6,5 +6,5 @@ import java.util.List;
 
 public interface RecipeSearchGateway {
 
-    List<RecipeSummary> searchByName(String query);
+  List<RecipeSummary> searchByName(String query);
 }

@@ -1,14 +1,12 @@
-
 package use_case.manage_pantry;
 
 public interface ManagePantryInputBoundary {
 
-    void addItem(ManagePantryInputData inputData);
+  void addItem(ManagePantryInputData inputData);
 
-    void updateItem(ManagePantryInputData inputData);
+  void updateItem(ManagePantryInputData inputData);
 
-    void removeItem(String itemId);
+  void removeItem(String itemId);
 
-    void listItems();
+  void listItems();
 }
-

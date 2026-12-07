@@ -2,9 +2,9 @@ package use_case.search_recipes;
 
 public interface SearchRecipesInputBoundary {
 
-    void loadPantryIngredients();
+  void loadPantryIngredients();
 
-    void searchByIngredients(SearchRecipesInputData inputData);
+  void searchByIngredients(SearchRecipesInputData inputData);
 
-    void selectRecipe(SelectRecipeInputData inputData);
+  void selectRecipe(SelectRecipeInputData inputData);
 }

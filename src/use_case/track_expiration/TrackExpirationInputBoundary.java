@@ -4,11 +4,9 @@ import java.time.LocalDate;
 
 public interface TrackExpirationInputBoundary {
 
-    void checkExpiration();
+  void checkExpiration();
 
-    void updateExpirationDate(
-            String itemId,
-            LocalDate expirationDate);
+  void updateExpirationDate(String itemId, LocalDate expirationDate);
 
-    void deleteExpiredIngredient(String itemId);
+  void deleteExpiredIngredient(String itemId);
 }

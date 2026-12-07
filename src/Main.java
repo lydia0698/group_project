@@ -6,16 +6,14 @@ import javax.swing.SwingUtilities;
 
 public class Main {
 
-    public static void main(String[] args) {
+  public static void main(String[] args) {
 
-        SwingUtilities.invokeLater(() -> {
+    SwingUtilities.invokeLater(() -> {
+      UITheme.install();
 
-            UITheme.install();
+      MainFrame mainFrame = AppBuilder.build();
 
-            MainFrame mainFrame = AppBuilder.build();
-
-            mainFrame.setVisible(true);
-
-        });
-    }
+      mainFrame.setVisible(true);
+    });
+  }
 }
