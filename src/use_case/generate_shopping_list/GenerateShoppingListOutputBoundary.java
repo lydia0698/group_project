@@ -1,8 +1,11 @@
 package use_case.generate_shopping_list;
 
+/** Receives shopping list results and errors for presentation. */
 public interface GenerateShoppingListOutputBoundary {
 
-    void presentSuccess(GenerateShoppingListOutputData outputData);
+  /** Presents the successful use case result. */
+  void presentSuccess(GenerateShoppingListOutputData outputData);
 
-    void presentError(String errorMessage);
+  /** Presents an error encountered while executing the use case. */
+  void presentError(String errorMessage);
 }
