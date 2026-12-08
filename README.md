@@ -203,29 +203,133 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 ## Entities
 
+The Smart Kitchen Assistant uses the following entities to represent pantry ingredients, recipes, shopping lists, and expiration information.
+
 ### PantryItem
 
-Represents an ingredient in the pantry, including its ID, name, quantity, unit, date and storage information.
+Represents an ingredient stored in the user's pantry.
+
+**Instance Variables:**
+- `id: String` — Unique identifier for the ingredient.
+- `name: String` — Name of the ingredient.
+- `quantity: BigDecimal` — Amount currently available.
+- `unit: String` — Unit of measurement.
+- `expirationDate: LocalDate` — Expiration date, if provided.
+- `storageCondition: StorageCondition` — Refrigerated or frozen storage.
+- `storageStartDate: LocalDate` — Date the ingredient was placed in storage.
+- `purchaseDate: LocalDate` — Date the ingredient was purchased.
+
+**Relevant Methods:**
+- `getId()`, `getName()`, `getQuantity()`, `getUnit()`, `getExpirationDate()` — Retrieve ingredient information.
+- `setName()`, `setQuantity()`, `setUnit()`, `setExpirationDate()` — Update ingredient information.
+- `getStorageCondition()`, `setStorageCondition()` — Retrieve or update storage conditions.
+- `getStorageStartDate()`, `setStorageStartDate()` — Retrieve or update the storage start date.
+- `getPurchaseDate()`, `setPurchaseDate()` — Retrieve or update the purchase date.
 
 ### Recipe
 
-Represents a recipe and its ingredients and cooking instructions.
+Represents a recipe containing ingredients and cooking instructions.
+
+**Instance Variables:**
+- `id: String` — Unique recipe identifier.
+- `name: String` — Recipe name.
+- `ingredients: List<RecipeIngredient>` — Ingredients required for the recipe.
+- `instructions: String` — Cooking instructions.
+
+**Relevant Methods:**
+- `getId()` — Returns the recipe identifier.
+- `getName()` — Returns the recipe name.
+- `getIngredients()` — Returns the required ingredients.
+- `getInstructions()` — Returns the cooking instructions.
 
 ### RecipeSummary
 
-Contains basic recipe information used during searches, including its ID, name, and image URL.
+Stores basic recipe information used when displaying search results.
+
+**Instance Variables:**
+- `id: String` — Recipe identifier.
+- `name: String` — Recipe name.
+- `imageUrl: String` — URL of the recipe image.
+
+**Relevant Methods:**
+- `getId()` — Returns the recipe identifier.
+- `getName()` — Returns the recipe name.
+- `getImageUrl()` — Returns the recipe image URL.
 
 ### RecipeIngredient
 
-Represents an ingredient required by a recipe and its original measurement text.
+Represents an ingredient required by a recipe.
+
+**Instance Variables:**
+- `name: String` — Ingredient name.
+- `recipeAmount: String` — Original measurement provided by the recipe.
+
+**Relevant Methods:**
+- `getName()` — Returns the ingredient name.
+- `getRecipeAmount()` — Returns the required measurement.
 
 ### IngredientQuantity
 
-Represents a numeric amount and unit, supporting compatible quantity comparisons and unit conversions.
+Represents an ingredient quantity and its unit. It also supports unit normalization and quantity comparison.
+
+**Instance Variables:**
+- `amount: BigDecimal` — Normalized numeric quantity.
+- `unit: String` — Normalized measurement unit.
+
+**Relevant Methods:**
+- `getAmount()` — Returns the normalized amount.
+- `getUnit()` — Returns the normalized unit.
+- `canCompareTo(IngredientQuantity other)` — Checks whether two quantities use compatible units.
+- `toString()` — Returns a readable quantity and unit.
 
 ### ShoppingListItem
 
-Represents an ingredient to buy or review, including required, available, and missing quantities where these can be calculated.
+Represents an ingredient that needs to be purchased or requires manual quantity review.
+
+**Instance Variables:**
+- `name: String` — Ingredient name.
+- `requiredQuantity: IngredientQuantity` — Quantity required by the recipe.
+- `availableQuantity: IngredientQuantity` — Quantity available in the pantry.
+- `missingQuantity: IngredientQuantity` — Quantity that needs to be purchased.
+- `recipeAmounts: List<String>` — Original recipe measurements.
+- `pantryEmpty: boolean` — Whether the ingredient is missing from the pantry.
+- `pantryQuantities: List<IngredientQuantity>` — Available pantry quantities used during review.
+- `unitMismatch: boolean` — Whether the quantities use incompatible units.
+
+**Relevant Methods:**
+- `toBuy()` — Creates an item with a calculated missing quantity.
+- `needsReview()` — Creates an item requiring manual quantity confirmation.
+- `getName()`, `getRequiredQuantity()`, `getAvailableQuantity()`, `getMissingQuantity()` — Retrieve ingredient quantities.
+- `getRecipeAmounts()`, `getPantryQuantities()` — Retrieve recipe and pantry measurements.
+- `isPantryEmpty()` — Checks whether the ingredient is missing from the pantry.
+- `hasUnitMismatch()` — Checks whether the units are incompatible.
+- `requiresReview()` — Checks whether manual confirmation is needed.
+
+### ShelfLifeEstimate
+
+Represents an estimated shelf life used by the expiration tracking use case.
+
+**Instance Variables:**
+- `days: int` — Estimated shelf life in days.
+- `dateBasis: DateBasis` — Reference date used to calculate expiration.
+
+**Relevant Methods:**
+- `getDays()` — Returns the estimated shelf life.
+- `getDateBasis()` — Returns the reference date type.
+
+**Nested Enum — DateBasis:**
+- `PURCHASE_DATE` — Calculate expiration from the purchase date.
+- `STORAGE_START_DATE` — Calculate expiration from the storage start date.
+
+### StorageCondition
+
+An enum representing the supported storage conditions for pantry ingredients.
+
+**Enum Values:**
+- `REFRIGERATION` — Ingredient is stored in a refrigerator.
+- `FREEZING` — Ingredient is stored in a freezer.
+
+This enum is used by `PantryItem` and the expiration tracking use case to select the appropriate shelf-life estimate.
 
 ---
 
@@ -262,6 +366,8 @@ gateway interfaces. The API supplies recipe data. Shopping-list shortages are
 calculated by the application. Recipe features require an internet connection.
 Searches with no matches and failed requests produce feedback in the interface.
 
+**API Verification:** The team successfully tested TheMealDB API requests for searching recipes by ingredient, searching recipes by name, and retrieving recipe details by ID.
+
 ### USDA FoodKeeper — Local Shelf-Life Dataset
 
 **Used by:** UC4 (Track Ingredient Expiration Dates).
@@ -272,52 +378,76 @@ Searches with no matches and failed requests produce feedback in the interface.
 
 The FoodKeeper data is used in Use Case 4 (Track Ingredient Expiration Dates) to estimate expiration dates when users do not provide them manually. The program reads a local JSON file containing food storage recommendations and retrieves shelf-life information based on the ingredient name and storage condition (refrigerated or frozen). The system then calculates an estimated expiration date using the appropriate reference date and displays the ingredient's expiration status.
 
+**Dataset Verification:** The application successfully loads the bundled USDA FoodKeeper JSON dataset and retrieves shelf-life estimates locally. No live API request is required during expiration checking.
+
 ---
 
-## Design Pattern: Caching Proxy
+## Design Patterns
 
-`CachingRecipeGateway` implements the same `RecipeGateway` interface as
-`TheMealDbGateway` and holds a reference to that real gateway. It controls access
-to recipe-detail requests: a valid cache hit returns the stored recipe; a miss
-or expired entry delegates to TheMealDB. This is the GoF **Proxy** pattern,
-used here as a caching proxy, in addition to the API adapter and UI observers.
+Our Smart Kitchen Assistant uses several design patterns to improve code organization, maintainability, and extensibility.
 
-`AppBuilder` injects one shared proxy into UC2 and UC3. UC2 can reuse details
-already fetched for match-rate ranking when a user opens a recipe, and UC3 can
-reuse those details when generating or recalculating its shopping list. Neither
-interactor needs to know whether a result came from the cache or the API.
+### 1. Proxy Pattern — Recipe Caching
 
-- Successful, non-null recipe details are cached by trimmed recipe ID.
-- Entries expire 10 minutes after loading; accessing them does not extend expiry.
-- The cache holds at most 100 entries and evicts the least recently used entry.
-- Lookup synchronization prevents duplicate loads from concurrent callers. It
-  also serializes misses for different IDs; requests should run in background
-  tasks, just like the original network gateway.
-- Exceptions propagate unchanged; failed and missing results are not cached.
-- Name/ingredient searches remain live. Pantry inventory and shopping-list
-  results are **not cached**: generating a list still reads current inventory.
-- Cache contents last only for the current application session. This improves
-  repeated requests but does not provide complete offline support.
+**Classes:** `RecipeGateway`, `TheMealDbGateway`, `CachingRecipeGateway`
 
-The proxy belongs to `data_access`; the use cases still depend only on the
-`RecipeGateway` interface, preserving the Clean Architecture dependency direction.
+We use the Proxy Pattern to reduce repeated API requests.
 
-```mermaid
-classDiagram
-    class RecipeGateway {
-        <<interface>>
-        findById(recipeId)
-    }
-    class CachingRecipeGateway
-    class TheMealDbGateway
-    RecipeGateway <|.. CachingRecipeGateway
-    RecipeGateway <|.. TheMealDbGateway
-    CachingRecipeGateway --> RecipeGateway : delegates on cache miss
-```
+`CachingRecipeGateway` implements the same `RecipeGateway` interface as `TheMealDbGateway`.
 
-Offline regression checks are in `src/test/CachingRecipeGatewayTest.java`,
-covering cache hits, exact expiry, LRU eviction, missing results, failure/retry,
-invalid arguments, and concurrent callers. Run its `main` method in IntelliJ.
+When a recipe is requested, the proxy first checks its cache.
+
+- **Cache hit:** Returns the cached recipe without calling the API.
+- **Cache miss:** Calls `TheMealDbGateway` to retrieve the recipe and stores the result.
+
+The cache stores up to 100 recipes. Each entry expires after 10 minutes.
+
+This improves performance and reduces unnecessary network requests.
+
+### 2. Observer Pattern — UI Updates
+
+**Classes:** `TrackExpirationViewModel`, `TrackExpirationView`
+
+We use the Observer Pattern to update the user interface when application data changes.
+
+The `TrackExpirationViewModel` uses Java's `PropertyChangeSupport` to notify registered listeners.
+
+When the Presenter updates expiration results, the ViewModel fires a property change event.
+
+The View listens for these events and updates the displayed expiration information.
+
+This allows the ViewModel to notify the View without directly controlling the UI.
+
+### 3. Adapter Pattern — External Recipe API
+
+**Classes:** `TheMealDbGateway`, `RecipeGateway`, `RecipeSearchGateway`, `RecipeIngredientSearchGateway`
+
+We use an adapter-style design to connect our application to TheMealDB.
+
+`TheMealDbGateway` communicates with the external API and converts its JSON responses into our application's entities, such as `Recipe`, `RecipeSummary`, and `RecipeIngredient`.
+
+The use cases interact with gateway interfaces rather than handling HTTP requests or JSON directly.
+
+This separates external API details from the business logic.
+
+It also makes the application easier to test and allows the API implementation to be replaced without changing the use cases.
+
+### 4. Builder Pattern — Application Setup
+
+**Classes:** `AppBuilder`, `MainFrame`
+
+We use a Builder-style approach to create and configure the Smart Kitchen Assistant application.
+
+`AppBuilder` creates the components needed for each use case, including the Controllers, Presenters, Interactors, and ViewModels.
+
+It also connects these components through their interfaces, following Clean Architecture.
+
+Finally, it creates the `MainFrame`, adds the different use case views, and returns the completed application window.
+
+**Benefits:**
+- Keeps application setup in one place.
+- Separates object creation from application functionality.
+- Makes the code easier to organize and maintain.
+- Simplifies the setup of dependencies between layers.
 
 ---
 
@@ -482,3 +612,11 @@ The Smart Kitchen Assistant desktop window should appear.
 - Marking an item as purchased does not add it to the pantry.
 - Purchase checkmarks and manually confirmed recipe quantities are not saved between application sessions.
 - Recipe searches and detail retrieval require an internet connection.
+
+### UC4: Track Expiration Dates
+
+- Expiration date estimates depend on USDA FoodKeeper data. Ingredients not found in the dataset may have an Unknown status.
+- Only refrigerated and frozen storage conditions are supported for automatic expiration date estimation.
+- Ingredient name differences or missing storage information may prevent the system from finding an estimate.
+- Estimated expiration dates are approximate. Actual freshness depends on storage conditions and food handling.
+- Expiration statuses are calculated when users click **Check Expiration**. The system does not provide automatic expiration notifications.
