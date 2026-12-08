@@ -7,7 +7,7 @@
 - Yaxuan Yu
 - Xinyi Lu
 - Yudong Zhang
-- Chong lyu
+- Chong Lyu
 
 ---
 
@@ -17,9 +17,7 @@
 
 Smart Kitchen Assistant is a Java desktop application designed to help users manage their kitchen ingredients, plan meals, and organize grocery shopping.
 
-Users can add, edit, and remove ingredients from their pantry, including quantities and expiration dates. The application uses an external recipe API to suggest meals based on available ingredients, helping users decide what to cook.
-
-Users can search for a recipe by name and generate a shopping list of missing or insufficient ingredients by comparing the recipe requirements with their pantry quantities. Additionally, the application highlights ingredients that are close to expiring to help reduce food waste.
+You can add ingredients, update their quantities and expiration dates, and remove items you’ve used up. The app highlights ingredients that are close to expiring so you can use them first. If you have a dish in mind, you can search for a recipe by name. If you’re looking for ideas, the app uses an external recipe API to suggest meals based on what you have. Once you choose a recipe, you can generate a shopping list. The app also checks how much of each ingredient the recipe calls for and lists anything you’re missing or need more of.
 
 The goal of Smart Kitchen Assistant is to make everyday cooking and grocery shopping easier, more organized, and more efficient.
 
@@ -37,7 +35,7 @@ As a user, I want to search for recipes based on the ingredients I already have,
 
 ### User Story 3: Generate a Shopping List
 
-As a user, I want to search for a recipe by name and see which ingredients I need to buy after comparing the recipe requirements with my pantry quantities, so that I can prepare for grocery shopping.
+As a user, I want to generate a shopping list for a selected recipe so that I know which ingredients and quantities I still need to buy.
 
 ### User Story 4: Track Ingredient Expiration Dates
 
@@ -61,7 +59,7 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 1. The user opens the pantry management interface.
 2. The system displays the current inventory.
-3. The user selects an action to add, edit, or remove an ingredient.
+3. The user chooses an action to add, edit, or remove an ingredient.
 4. The system displays the appropriate input fields or confirmation option.
 5. The user enters or confirms the ingredient information.
 6. The system updates the pantry inventory.
@@ -75,33 +73,48 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 ---
 
-### Use Case 2
+### Use Case 2: Find Recipes Based on Available Ingredients
 
 | Field | Description |
 |---|---|
 | **Name** | Find Recipes Based on Available Ingredients |
 | **Primary Actor** | User |
-| **Supporting Actor** | External Recipe API |
+| **Supporting Actor** | TheMealDB API |
 | **Preconditions** | The application is running, and the pantry contains at least one ingredient. |
-| **Trigger** | The user requests recipe suggestions. |
-| **Success Outcome** | The system displays matching recipes and their details. |
+| **Trigger** | The user selects one or more pantry ingredients and clicks Search Recipes. |
+| **Success Outcome** | The system displays matching recipe cards, ranked by pantry ingredient match rate when multiple recipes are returned, and allows the user to view recipe details. |
 
 **Main Success Scenario**
 
 1. The user opens the recipe search interface.
-2. The system displays the available pantry ingredients.
-3. The user requests recipe suggestions.
-4. The system sends the available ingredients to the external recipe API.
-5. The API returns matching recipes.
-6. The system displays the recipe suggestions.
-7. The user selects a recipe.
-8. The system displays the recipe's ingredients and cooking instructions.
+2. The system loads the pantry inventory and displays distinct ingredient names as selectable options.
+3. The user selects one or more ingredients and clicks Search Recipes.
+4. The system validates the selection and sends a separate ingredient-search request to TheMealDB for each distinct selected ingredient, stopping early if no common recipes remain.
+5. The system intersects the returned recipe IDs to retain only recipes containing all selected ingredients.
+6. If multiple recipes match, the system retrieves their details, calculates the proportion of required ingredient names available in the pantry, and sorts the recipes by decreasing match rate.
+7. The system displays the matching recipes as cards with recipe names and images.
+8. The user selects a recipe card.
+9. The system retrieves the recipe details and displays the ingredients, required measurements, and cooking instructions.
 
 **Extensions**
 
-- **5a.** The API is unavailable → The system displays an error message.
-- **5b.** No matching recipes are found → The system informs the user.
-- **7a.** The user does not select a recipe → The system continues displaying the suggestions.
+- **2a.** The user refreshes the ingredient list → The system reloads the current pantry ingredients.
+- **3a.** No ingredient is selected → The system asks the user to select at least one ingredient.
+- **4a.** The ingredient search fails → The system displays an error message.
+- **5a.** No common recipes are found → The system informs the user that no matching recipes were found.
+- **6a.** Recipe details are unavailable during ranking → The system ranks those recipes last.
+- **8a.** The user does not select a recipe → The system continues displaying the search results.
+- **9a.** The selected recipe cannot be found or its details cannot be retrieved → The system clears the selected recipe details and displays an error message.
+
+**Implementation Details**
+
+- `SearchRecipesController` converts user selections into input data and calls the input boundary.
+- `SearchRecipesInteractor` validates selections, intersects recipe IDs across ingredient searches, ranks results, and prepares recipe output data.
+- `RecipeMatchCalculator` calculates the fraction of distinct required ingredient names present in the pantry with positive quantities. Matching ignores case and surrounding whitespace.
+- `PantryRepository`, `RecipeIngredientSearchGateway`, and `RecipeGateway` abstract data access from the use case. `TheMealDbGateway` handles HTTP requests and JSON parsing.
+- `SearchRecipesPresenter` maps use case output data to display data and updates `SearchRecipesViewModel` through `UiExecutor`.
+- `SearchRecipesView` displays selectable ingredients, recipe cards, and recipe details. Ingredient searches use a `SwingWorker` to avoid blocking the Swing event dispatch thread.
+- The interactor implements the input boundary and depends on the output boundary and data-access abstractions rather than concrete UI or API implementations, following the Clean Architecture dependency rule.
 
 ---
 
@@ -160,31 +173,21 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 1. The user opens the Expiration Tracking page.
 2. The user clicks **Check Expiration**.
-3. The system retrieves ingredients from the pantry repository.
-4. For ingredients with an explicit expiration date, the system uses that date.
-5. For ingredients without an explicit expiration date, the system attempts to estimate one using FoodKeeper shelf-life data, storage condition, and the appropriate reference date.
-6. The system compares expiration dates with the current date.
-7. The system categorizes ingredients as **Expired**, **Expiring Soon**, **No Warning**, or **Unknown**.
-8. The system displays the ingredients grouped by expiration status.
+3. The system gets ingredients from the pantry repository.
+4. The system attempts to estimate the expiration date using FoodKeeper shelf-life data, storage condition, and purchase date.
+5. The system compares expiration dates with the current date.
+6. The system categorizes ingredients as **Expired**, **Expiring Soon**, **No Warning**, or **Unknown**.
+7. The system displays the ingredients grouped by expiration status.
 
 **Extensions**
 
-- **5a.** Shelf-life information is unavailable → The ingredient is marked as Unknown.
-- **5b.** A required storage or reference date is missing → The system cannot calculate an estimated expiration date.
-- **7a.** An ingredient has an Unknown status → The user can manually enter an expiration date.
-- **7b.** An ingredient is Expired → The user can click the trash-bin icon to delete it after confirmation.
-- **7c.** The pantry is empty → The system displays a message indicating that no ingredients are available.
-- **7d.** The user searches for an ingredient → The displayed results are filtered by ingredient name.
-
-**Implementation Details**
-
-- `TrackExpirationInteractor` performs the expiration calculations and determines statuses.
-- `PantryRepository` provides access to stored pantry items.
-- `ShelfLifeDataAccessInterface` abstracts shelf-life lookups.
-- `FoodKeeperDataAccessObject` reads shelf-life information from the local `foodkeeper.json` resource.
-- `ExpirationResult` contains the result values passed to the Presenter.
-- `TrackExpirationPresenter` updates the ViewModel.
-- `TrackExpirationView` displays expiration results and provides editing and deletion controls.
+- **4a.** Shelf-life information is unavailable → The ingredient is marked as Unknown.
+- **4b.** A required storage or reference date is missing → The system cannot calculate an estimated expiration date.
+- **8a.** An ingredient has an Unknown status → The user can manually enter an expiration date.
+- **8b.** An ingredient is Expired → The user can click the trash-bin icon to delete it after confirmation.
+- **8c.** The pantry is empty → The system displays a message indicating that no ingredients are available.
+- **8d.** The user searches for an ingredient → The displayed results are filtered by ingredient name.
+  
 ---
 
 ## Minimal Viable Product (MVP)
@@ -202,7 +205,7 @@ As a user, I want to see which ingredients are close to expiring, so that I can 
 
 ### PantryItem
 
-Represents an ingredient in the pantry, including its ID, name, quantity, unit, and date and storage information.
+Represents an ingredient in the pantry, including its ID, name, quantity, unit, date and storage information.
 
 ### Recipe
 
@@ -255,7 +258,7 @@ FoodKeeper dataset for shelf-life guidance.
   interpreted or compared are marked for manual confirmation.
 
 `TheMealDbGateway` handles HTTP requests and JSON parsing behind the recipe
-gateway interfaces. The API supplies recipe data; shopping-list shortages are
+gateway interfaces. The API supplies recipe data. Shopping-list shortages are
 calculated by the application. Recipe features require an internet connection.
 Searches with no matches and failed requests produce feedback in the interface.
 
@@ -267,22 +270,68 @@ Searches with no matches and failed requests produce feedback in the interface.
 
 **Bundled file:** `resources/foodkeeper.json`
 
-`FoodKeeperDataAccessObject` reads the bundled JSON file and provides shelf-life
-estimates for supported ingredients and storage conditions. It does not make a
-live FoodKeeper request during normal use.
+The FoodKeeper data is used in Use Case 4 (Track Ingredient Expiration Dates) to estimate expiration dates when users do not provide them manually. The program reads a local JSON file containing food storage recommendations and retrieves shelf-life information based on the ingredient name and storage condition (refrigerated or frozen). The system then calculates an estimated expiration date using the appropriate reference date and displays the ingredient's expiration status.
 
-UC4 uses an explicitly recorded expiration date when available. Otherwise, it
-uses the shelf-life estimate and the appropriate purchase or storage-start date
-to estimate expiration. The application displays the resulting expiration
-status; entries without enough information remain unknown.
+---
 
-FoodKeeper guidance is separate from UC3's shopping-list quantity comparison.
+## Design Pattern: Caching Proxy
+
+`CachingRecipeGateway` implements the same `RecipeGateway` interface as
+`TheMealDbGateway` and holds a reference to that real gateway. It controls access
+to recipe-detail requests: a valid cache hit returns the stored recipe; a miss
+or expired entry delegates to TheMealDB. This is the GoF **Proxy** pattern,
+used here as a caching proxy, in addition to the API adapter and UI observers.
+
+`AppBuilder` injects one shared proxy into UC2 and UC3. UC2 can reuse details
+already fetched for match-rate ranking when a user opens a recipe, and UC3 can
+reuse those details when generating or recalculating its shopping list. Neither
+interactor needs to know whether a result came from the cache or the API.
+
+- Successful, non-null recipe details are cached by trimmed recipe ID.
+- Entries expire 10 minutes after loading; accessing them does not extend expiry.
+- The cache holds at most 100 entries and evicts the least recently used entry.
+- Lookup synchronization prevents duplicate loads from concurrent callers. It
+  also serializes misses for different IDs; requests should run in background
+  tasks, just like the original network gateway.
+- Exceptions propagate unchanged; failed and missing results are not cached.
+- Name/ingredient searches remain live. Pantry inventory and shopping-list
+  results are **not cached**: generating a list still reads current inventory.
+- Cache contents last only for the current application session. This improves
+  repeated requests but does not provide complete offline support.
+
+The proxy belongs to `data_access`; the use cases still depend only on the
+`RecipeGateway` interface, preserving the Clean Architecture dependency direction.
+
+```mermaid
+classDiagram
+    class RecipeGateway {
+        <<interface>>
+        findById(recipeId)
+    }
+    class CachingRecipeGateway
+    class TheMealDbGateway
+    RecipeGateway <|.. CachingRecipeGateway
+    RecipeGateway <|.. TheMealDbGateway
+    CachingRecipeGateway --> RecipeGateway : delegates on cache miss
+```
+
+Offline regression checks are in `src/test/CachingRecipeGatewayTest.java`,
+covering cache hits, exact expiry, LRU eviction, missing results, failure/retry,
+invalid arguments, and concurrent callers. Run its `main` method in IntelliJ.
 
 ---
 
 ## Design Diagrams
 
 ### UML Class Diagram
+
+#### UC2: Find Recipes Based on Available Ingredients
+
+The following diagram shows the UC2 Clean Architecture structure, including the View, Controller, input and output boundaries, Interactor, Presenter, ViewModel, and recipe and pantry data-access interfaces.
+
+![UC2 class diagram](docs/diagrams/uc2-class.svg)
+
+[PlantUML source](docs/diagrams/uc2-class.puml)
 
 #### UC3: Shopping List
 
@@ -291,6 +340,14 @@ FoodKeeper guidance is separate from UC3's shopping-list quantity comparison.
 [PlantUML source](docs/diagrams/uc3-class.puml)
 
 ### Sequence Diagrams
+
+#### UC2: Search Recipes by Pantry Ingredients
+
+The following sequence diagram shows the main ingredient-search flow, including separate API requests, intersection of recipe IDs, ranking by match rate, and presentation of search results.
+
+![UC2 recipe search sequence](docs/diagrams/uc2-sequence.svg)
+
+[PlantUML source](docs/diagrams/uc2-sequence.puml)
 
 #### UC3: Search Recipes by Name
 
@@ -408,6 +465,14 @@ The Smart Kitchen Assistant desktop window should appear.
 ---
 
 ## Known Limitations
+
+### UC2: Recipe Search
+
+- Recipe searches and detail retrieval require an internet connection and depend on TheMealDB availability and coverage.
+- Multiple-ingredient searches only return recipes containing all selected ingredients; they do not return partial matches for the selected ingredients.
+- Match rates compare ingredient names with positive pantry quantities, not the exact quantities required by a recipe. Expiration status is not considered in the ranking.
+- Differences in ingredient naming, spelling, or synonyms may affect matching.
+- Ranking multiple results requires additional API requests for recipe details, which may increase search time. Recipes with unavailable details are ranked last.
 
 ### UC3: Shopping List
 

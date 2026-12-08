@@ -2,6 +2,8 @@ package app;
 
 import data_access.JsonPantryRepository;
 import data_access.TheMealDbGateway;
+import data_access.CachingRecipeGateway;
+import use_case.recipe.RecipeGateway;
 import data_access.FoodKeeperDataAccessObject;
 import use_case.track_expiration.ShelfLifeDataAccessInterface;
 
@@ -80,6 +82,9 @@ public class AppBuilder {
                         uiExecutor);
 
         TheMealDbGateway recipeGateway = new TheMealDbGateway();
+        // Share recipe-detail caching across UC2 and UC3. Searches stay live.
+        RecipeGateway cachedRecipeGateway =
+                new CachingRecipeGateway(recipeGateway);
 
         // UC2: Search Recipes by Pantry Ingredients
         SearchRecipesViewModel recipesViewModel =
@@ -92,7 +97,7 @@ public class AppBuilder {
                 new SearchRecipesInteractor(
                         repository,
                         recipeGateway,
-                        recipeGateway,
+                        cachedRecipeGateway,
                         recipesPresenter);
 
         SearchRecipesController recipesController =
@@ -106,7 +111,7 @@ public class AppBuilder {
         GenerateShoppingListInteractor shoppingInteractor =
                 new GenerateShoppingListInteractor(
                         repository,
-                        recipeGateway,
+                        cachedRecipeGateway,
                         shoppingPresenter
                 );
 

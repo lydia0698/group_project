@@ -1,32 +1,31 @@
 package interface_adapter.track_expiration;
 
+import java.time.LocalDate;
 import use_case.track_expiration.TrackExpirationInputBoundary;
 
-import java.time.LocalDate;
-
+/** Forwards expiration tracking requests from the view to the use case. */
 public class TrackExpirationController {
 
-    private final TrackExpirationInputBoundary interactor;
+  private final TrackExpirationInputBoundary interactor;
 
-    public TrackExpirationController(
-            TrackExpirationInputBoundary interactor) {
-        this.interactor = interactor;
-    }
+  /** Creates a controller for the expiration tracking input boundary. */
+  public TrackExpirationController(TrackExpirationInputBoundary interactor) {
+    this.interactor = interactor;
+  }
 
-    public void checkExpiration() {
-        interactor.checkExpiration();
-    }
+  /** Requests a refresh of pantry expiration statuses. */
+  public void checkExpiration() {
+    interactor.checkExpiration();
+  }
 
-    public void updateExpirationDate(
-            String itemId,
-            LocalDate expirationDate) {
+  /** Submits a manually entered expiration date for the given ingredient. */
+  public void updateExpirationDate(String itemId, LocalDate expirationDate) {
 
-        interactor.updateExpirationDate(
-                itemId,
-                expirationDate);
-    }
+    interactor.updateExpirationDate(itemId, expirationDate);
+  }
 
-    public void deleteExpiredIngredient(String itemId) {
-        interactor.deleteExpiredIngredient(itemId);
-    }
+  /** Requests deletion of the expired ingredient with the given ID. */
+  public void deleteExpiredIngredient(String itemId) {
+    interactor.deleteExpiredIngredient(itemId);
+  }
 }
