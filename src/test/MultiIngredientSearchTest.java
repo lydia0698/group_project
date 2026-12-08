@@ -1,240 +1,209 @@
-
 package test;
 
 import entity.PantryItem;
 import entity.Recipe;
 import entity.RecipeIngredient;
 import entity.RecipeSummary;
-import use_case.pantry.PantryRepository;
-import use_case.search_recipes.*;
-
 import java.math.BigDecimal;
 import java.util.List;
+import use_case.pantry.PantryRepository;
+import use_case.search_recipes.RecipeMatchCalculator;
+import use_case.search_recipes.RecipeSummaryOutputData;
+import use_case.search_recipes.SearchRecipesInputData;
+import use_case.search_recipes.SearchRecipesInteractor;
+import use_case.search_recipes.SearchRecipesOutputBoundary;
+import use_case.search_recipes.SearchRecipesOutputData;
 
+/** Verifies multi-ingredient intersection, ranking, and edge cases. */
 public class MultiIngredientSearchTest {
 
-    public static void main(String[] args) {
+  /** Runs the multi-ingredient recipe-search checks. */
+  public static void main(String[] args) {
 
-        List<PantryItem> pantryItems = List.of(
-                new PantryItem("1", "Chicken",
-                        BigDecimal.ONE, "g", null),
-                new PantryItem("2", "Egg",
-                        BigDecimal.ONE, "g", null),
-                new PantryItem("3", "Tomato",
-                        BigDecimal.ONE, "g", null),
-                new PantryItem("4", "Salt",
-                        BigDecimal.ZERO, "g", null)
-        );
+    List<PantryItem> pantryItems =
+        List.of(
+            new PantryItem("1", "Chicken", BigDecimal.ONE, "g", null),
+            new PantryItem("2", "Egg", BigDecimal.ONE, "g", null),
+            new PantryItem("3", "Tomato", BigDecimal.ONE, "g", null),
+            new PantryItem("4", "Salt", BigDecimal.ZERO, "g", null));
 
-        PantryRepository repository = new PantryRepository() {
+    PantryRepository repository =
+        new PantryRepository() {
 
-            @Override
-            public List<PantryItem> findAll() {
-                return pantryItems;
-            }
+          @Override
+          public List<PantryItem> findAll() {
+            return pantryItems;
+          }
 
-            @Override
-            public PantryItem findById(String id) {
-                return null;
-            }
+          @Override
+          public PantryItem findById(String id) {
+            return null;
+          }
 
-            @Override
-            public void save(PantryItem item) {
-            }
+          @Override
+          public void save(PantryItem item) {}
 
-            @Override
-            public void deleteById(String id) {
-            }
+          @Override
+          public void deleteById(String id) {}
         };
 
-        RecipeSummary recipeA =
-                new RecipeSummary("1", "Chicken Curry");
+    RecipeSummary recipeA = new RecipeSummary("1", "Chicken Curry");
 
-        RecipeSummary recipeB =
-                new RecipeSummary("2", "Chicken Omelette");
+    RecipeSummary recipeB = new RecipeSummary("2", "Chicken Omelette");
 
-        RecipeSummary recipeC =
-                new RecipeSummary("3", "Chicken Soup");
+    RecipeSummary recipeC = new RecipeSummary("3", "Chicken Soup");
 
-        RecipeSummary recipeD =
-                new RecipeSummary("4", "Egg Salad");
+    RecipeSummary recipeD = new RecipeSummary("4", "Egg Salad");
 
-        RecipeSummary recipeE =
-                new RecipeSummary("5", "Unknown Recipe");
+    RecipeSummary recipeE = new RecipeSummary("5", "Unknown Recipe");
 
-        Recipe curry = new Recipe(
-                "1", "Chicken Curry",
-                List.of(
-                        new RecipeIngredient("Chicken", "200g"),
-                        new RecipeIngredient("Egg", "1"),
-                        new RecipeIngredient("Rice", "100g"),
-                        new RecipeIngredient("Salt", "1 tsp")
-                ));
+    Recipe curry =
+        new Recipe(
+            "1",
+            "Chicken Curry",
+            List.of(
+                new RecipeIngredient("Chicken", "200g"),
+                new RecipeIngredient("Egg", "1"),
+                new RecipeIngredient("Rice", "100g"),
+                new RecipeIngredient("Salt", "1 tsp")));
 
-        Recipe omelette = new Recipe(
-                "2", "Chicken Omelette",
-                List.of(
-                        new RecipeIngredient("Chicken", "100g"),
-                        new RecipeIngredient("Egg", "2"),
-                        new RecipeIngredient("Tomato", "1")
-                ));
+    Recipe omelette =
+        new Recipe(
+            "2",
+            "Chicken Omelette",
+            List.of(
+                new RecipeIngredient("Chicken", "100g"),
+                new RecipeIngredient("Egg", "2"),
+                new RecipeIngredient("Tomato", "1")));
 
-        TestPresenter presenter = new TestPresenter();
+    TestPresenter presenter = new TestPresenter();
 
-        SearchRecipesInteractor interactor =
-                new SearchRecipesInteractor(
-                        repository,
+    SearchRecipesInteractor interactor =
+        new SearchRecipesInteractor(
+            repository,
+            ingredient ->
+                switch (ingredient) {
+                  case "Chicken" ->
+                      List.of(
+                          recipeA, recipeB,
+                          recipeC, recipeE);
+                  case "Egg" ->
+                      List.of(
+                          recipeA, recipeB,
+                          recipeD, recipeE);
+                  default -> List.of();
+                },
+            id ->
+                switch (id) {
+                  case "1" -> curry;
+                  case "2" -> omelette;
+                  default -> null;
+                },
+            presenter);
 
-                        ingredient -> switch (ingredient) {
-                            case "Chicken" ->
-                                    List.of(recipeA, recipeB,
-                                            recipeC, recipeE);
-                            case "Egg" ->
-                                    List.of(recipeA, recipeB,
-                                            recipeD, recipeE);
-                            default -> List.of();
-                        },
+    // Test 1: Multi-ingredient intersection
 
-                        id -> switch (id) {
-                            case "1" -> curry;
-                            case "2" -> omelette;
-                            default -> null;
-                        },
+    interactor.searchByIngredients(new SearchRecipesInputData(List.of("Chicken", "Egg")));
 
-                        presenter
-                );
+    List<String> resultIds =
+        presenter.output.getRecipes().stream().map(RecipeSummaryOutputData::id).toList();
 
-        // Test 1: Multi-ingredient intersection
+    check(
+        resultIds.size() == 3 && resultIds.containsAll(List.of("1", "2", "5")),
+        "multi-ingredient intersection");
 
-        interactor.searchByIngredients(new SearchRecipesInputData(List.of("Chicken", "Egg")));
+    // Test 2: Exclude non-matching recipes
 
-        List<String> resultIds = presenter.output
-                .getRecipes()
-                .stream()
-                .map(RecipeSummaryOutputData::id)
-                .toList();
+    check(!resultIds.contains("3") && !resultIds.contains("4"), "exclude non-matching recipes");
 
-        check(resultIds.size() == 3
-                        && resultIds.containsAll(
-                        List.of("1", "2", "5")),
-                "multi-ingredient intersection");
+    // Test 3: Match rate calculation
 
-        // Test 2: Exclude non-matching recipes
+    RecipeMatchCalculator calculator = new RecipeMatchCalculator(pantryItems);
 
-        check(!resultIds.contains("3")
-                        && !resultIds.contains("4"),
-                "exclude non-matching recipes");
+    check(Math.abs(calculator.calculate(curry) - 0.5) < 0.000001, "partial ingredient match rate");
 
-        // Test 3: Match rate calculation
+    check(Math.abs(calculator.calculate(omelette) - 1.0) < 0.000001, "full ingredient match rate");
 
-        RecipeMatchCalculator calculator =
-                new RecipeMatchCalculator(pantryItems);
+    // Test 4: Sort by match rate
 
-        check(Math.abs(calculator.calculate(curry)
-                        - 0.5) < 0.000001,
-                "partial ingredient match rate");
+    check(
+        resultIds.get(0).equals("2") && resultIds.get(1).equals("1"),
+        "descending match rate sorting");
 
-        check(Math.abs(calculator.calculate(omelette)
-                        - 1.0) < 0.000001,
-                "full ingredient match rate");
+    // Test 5: Missing recipe details
 
-        // Test 4: Sort by match rate
+    check(resultIds.get(2).equals("5"), "unavailable recipe details ranked last");
 
-        check(resultIds.get(0).equals("2")
-                        && resultIds.get(1).equals("1"),
-                "descending match rate sorting");
+    // Test 6: Duplicate ingredient selection
 
-        // Test 5: Missing recipe details
+    interactor.searchByIngredients(
+        new SearchRecipesInputData(List.of("Chicken", "Egg", "Chicken")));
 
-        check(resultIds.get(2).equals("5"),
-                "unavailable recipe details ranked last");
+    check(presenter.output.getRecipes().size() == 3, "duplicate ingredient handling");
 
-        // Test 6: Duplicate ingredient selection
+    // Test 7: No common recipes
 
-        interactor.searchByIngredients(new SearchRecipesInputData(List.of("Chicken", "Egg", "Chicken")));
+    interactor.searchByIngredients(new SearchRecipesInputData(List.of("Chicken", "Unknown")));
 
-        check(presenter.output.getRecipes().size() == 3,
-                "duplicate ingredient handling");
+    check(presenter.output.getRecipes().isEmpty(), "no common recipes");
 
-        // Test 7: No common recipes
+    // Test 8: Empty selection
 
-        interactor.searchByIngredients(new SearchRecipesInputData(List.of("Chicken", "Unknown")));
+    interactor.searchByIngredients(new SearchRecipesInputData(List.of()));
 
-        check(presenter.output.getRecipes().isEmpty(),
-                "no common recipes");
+    check("Please select an ingredient.".equals(presenter.error), "empty ingredient selection");
 
-        // Test 8: Empty selection
+    // Test 9: Case-insensitive ingredient matching
 
-        interactor.searchByIngredients(new SearchRecipesInputData(List.of()));
+    Recipe caseTest =
+        new Recipe(
+            "6",
+            "Case Test",
+            List.of(new RecipeIngredient(" chicken ", "100g"), new RecipeIngredient("EGG", "1")));
 
-        check("Please select an ingredient."
-                        .equals(presenter.error),
-                "empty ingredient selection");
+    check(calculator.calculate(caseTest) == 1.0, "case-insensitive ingredient matching");
 
-        // Test 9: Case-insensitive ingredient matching
+    // Test 10: Zero-quantity inventory
 
-        Recipe caseTest = new Recipe(
-                "6", "Case Test",
-                List.of(
-                        new RecipeIngredient(" chicken ", "100g"),
-                        new RecipeIngredient("EGG", "1")
-                ));
+    Recipe saltTest = new Recipe("7", "Salt Test", List.of(new RecipeIngredient("Salt", "1 tsp")));
 
-        check(calculator.calculate(caseTest) == 1.0,
-                "case-insensitive ingredient matching");
+    check(calculator.calculate(saltTest) == 0.0, "exclude zero-quantity ingredients");
 
-        // Test 10: Zero-quantity inventory
+    System.out.println("All multi-ingredient search tests passed.");
+  }
 
-        Recipe saltTest = new Recipe(
-                "7", "Salt Test",
-                List.of(
-                        new RecipeIngredient("Salt", "1 tsp")
-                ));
+  private static void check(boolean condition, String name) {
 
-        check(calculator.calculate(saltTest) == 0.0,
-                "exclude zero-quantity ingredients");
-
-        System.out.println(
-                "All multi-ingredient search tests passed.");
+    if (!condition) {
+      throw new AssertionError("FAIL: " + name);
     }
 
-    private static void check(
-            boolean condition, String name) {
+    System.out.println("PASS: " + name);
+  }
 
-        if (!condition) {
-            throw new AssertionError("FAIL: " + name);
-        }
+  private static class TestPresenter implements SearchRecipesOutputBoundary {
 
-        System.out.println("PASS: " + name);
+    private SearchRecipesOutputData output;
+    private String error;
+
+    @Override
+    public void presentPantryIngredients(SearchRecipesOutputData outputData) {
+      output = outputData;
     }
 
-    private static class TestPresenter
-            implements SearchRecipesOutputBoundary {
-
-        private SearchRecipesOutputData output;
-        private String error;
-
-        @Override
-        public void presentPantryIngredients(
-                SearchRecipesOutputData outputData) {
-            output = outputData;
-        }
-
-        @Override
-        public void presentSearchResults(
-                SearchRecipesOutputData outputData) {
-            output = outputData;
-        }
-
-        @Override
-        public void presentRecipeDetails(
-                SearchRecipesOutputData outputData) {
-            output = outputData;
-        }
-
-        @Override
-        public void presentError(String message) {
-            error = message;
-        }
+    @Override
+    public void presentSearchResults(SearchRecipesOutputData outputData) {
+      output = outputData;
     }
+
+    @Override
+    public void presentRecipeDetails(SearchRecipesOutputData outputData) {
+      output = outputData;
+    }
+
+    @Override
+    public void presentError(String message) {
+      error = message;
+    }
+  }
 }

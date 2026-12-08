@@ -1,4 +1,4 @@
 package use_case.search_recipes;
 
-public record SelectRecipeInputData(String recipeId) {
-}
+/** Carries the identifier of the recipe selected by the user. */
+public record SelectRecipeInputData(String recipeId) {}

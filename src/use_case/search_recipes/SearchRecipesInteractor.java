@@ -3,10 +3,6 @@ package use_case.search_recipes;
 import entity.PantryItem;
 import entity.Recipe;
 import entity.RecipeSummary;
-import use_case.pantry.PantryRepository;
-import use_case.recipe.RecipeGateway;
-import use_case.recipe.RecipeIngredientSearchGateway;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -14,7 +10,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import use_case.pantry.PantryRepository;
+import use_case.recipe.RecipeGateway;
+import use_case.recipe.RecipeIngredientSearchGateway;
 
+/** Coordinates pantry-based recipe searches and recipe-detail retrieval. */
 public class SearchRecipesInteractor implements SearchRecipesInputBoundary {
 
   private final PantryRepository pantryRepository;
@@ -22,6 +22,7 @@ public class SearchRecipesInteractor implements SearchRecipesInputBoundary {
   private final RecipeGateway recipeGateway;
   private final SearchRecipesOutputBoundary presenter;
 
+  /** Creates the recipe-search interactor with its required boundaries and gateways. */
   public SearchRecipesInteractor(
       PantryRepository pantryRepository,
       RecipeIngredientSearchGateway searchGateway,
