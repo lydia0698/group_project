@@ -1,9 +1,11 @@
 package use_case.search_shopping_recipes;
 
+/** Receives shopping recipe search results and errors. */
 public interface SearchShoppingRecipesOutputBoundary {
 
-    void presentSuccess(
-            SearchShoppingRecipesOutputData outputData);
+  /** Presents the successful use case result. */
+  void presentSuccess(SearchShoppingRecipesOutputData outputData);
 
-    void presentError(String errorMessage);
+  /** Presents an error encountered while executing the use case. */
+  void presentError(String errorMessage);
 }
