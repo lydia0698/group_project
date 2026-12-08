@@ -4,13 +4,18 @@ package use_case.pantry;
 import entity.PantryItem;
 import java.util.List;
 
+/** Defines persistence operations for pantry items. */
 public interface PantryRepository {
 
-    List<PantryItem> findAll();
+  /** Returns all pantry items. */
+  List<PantryItem> findAll();
 
-    PantryItem findById(String id);
+  /** Finds a pantry item by identifier. */
+  PantryItem findById(String id);
 
-    void save(PantryItem item);
+  /** Saves or updates a pantry item. */
+  void save(PantryItem item);
 
-    void deleteById(String id);
+  /** Deletes a pantry item by identifier. */
+  void deleteById(String id);
 }
