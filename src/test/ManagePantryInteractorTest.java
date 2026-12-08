@@ -1,84 +1,84 @@
-
 package test;
 
 import data_access.InMemoryPantryRepository;
-import entity.PantryItem;
-import use_case.manage_pantry.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import use_case.manage_pantry.ManagePantryInputBoundary;
+import use_case.manage_pantry.ManagePantryInputData;
+import use_case.manage_pantry.ManagePantryInteractor;
+import use_case.manage_pantry.ManagePantryOutputBoundary;
+import use_case.manage_pantry.ManagePantryOutputData;
 
+/** Exercises the pantry interactor with representative operations. */
 public class ManagePantryInteractorTest {
 
-    public static void main(String[] args) {
+  /** Runs the pantry interactor checks. */
+  public static void main(String[] args) {
 
-        InMemoryPantryRepository repository =
-                new InMemoryPantryRepository();
+    InMemoryPantryRepository repository =
+        new InMemoryPantryRepository();
 
-        ManagePantryOutputBoundary presenter =
-                new ManagePantryOutputBoundary() {
+    ManagePantryOutputBoundary presenter =
+        new ManagePantryOutputBoundary() {
 
-                    @Override
-                    public void presentSuccess(
-                            ManagePantryOutputData data) {
-                        System.out.println(
-                                "SUCCESS: " + data.getMessage());
-                        System.out.println(
-                                "Inventory size: " + data.getItems().size());
-                    }
+          @Override
+          public void presentSuccess(
+              ManagePantryOutputData data) {
+            System.out.println(
+                "SUCCESS: " + data.getMessage());
+            System.out.println(
+                "Inventory size: " + data.getItems().size());
+          }
 
-                    @Override
-                    public void presentError(String message) {
-                        System.out.println("ERROR: " + message);
-                    }
-                };
+          @Override
+          public void presentError(String message) {
+            System.out.println("ERROR: " + message);
+          }
+        };
 
-        ManagePantryInputBoundary interactor =
-                new ManagePantryInteractor(repository, presenter);
+    ManagePantryInputBoundary interactor =
+        new ManagePantryInteractor(repository, presenter);
 
-        // Test 1: Add
-        ManagePantryInputData milk =
-                new ManagePantryInputData(
-                        "001", "Milk",
-                        new BigDecimal("500"),
-                        "mL",
-                        LocalDate.of(2026, 11, 25)
-                );
+    // Test 1: Add
+    ManagePantryInputData milk =
+        new ManagePantryInputData(
+            "001", "Milk",
+            new BigDecimal("500"),
+            "mL",
+            LocalDate.of(2026, 11, 25));
 
-        interactor.addItem(milk);
+    interactor.addItem(milk);
 
-        // Test 2: Duplicate ID
-        interactor.addItem(milk);
+    // Test 2: Duplicate ID
+    interactor.addItem(milk);
 
-        // Test 3: Update
-        ManagePantryInputData updatedMilk =
-                new ManagePantryInputData(
-                        "001", "Milk",
-                        new BigDecimal("1000"),
-                        "mL",
-                        LocalDate.of(2026, 11, 25)
-                );
+    // Test 3: Update
+    ManagePantryInputData updatedMilk =
+        new ManagePantryInputData(
+            "001", "Milk",
+            new BigDecimal("1000"),
+            "mL",
+            LocalDate.of(2026, 11, 25));
 
-        interactor.updateItem(updatedMilk);
+    interactor.updateItem(updatedMilk);
 
-        // Test 4: Invalid quantity
-        ManagePantryInputData invalid =
-                new ManagePantryInputData(
-                        "002", "Eggs",
-                        new BigDecimal("-5"),
-                        "pcs",
-                        null
-                );
+    // Test 4: Invalid quantity
+    ManagePantryInputData invalid =
+        new ManagePantryInputData(
+            "002", "Eggs",
+            new BigDecimal("-5"),
+            "pcs",
+            null);
 
-        interactor.addItem(invalid);
+    interactor.addItem(invalid);
 
-        // Test 5: List
-        interactor.listItems();
+    // Test 5: List
+    interactor.listItems();
 
-        // Test 6: Remove
-        interactor.removeItem("001");
+    // Test 6: Remove
+    interactor.removeItem("001");
 
-        // Test 7: Remove nonexistent item
-        interactor.removeItem("999");
-    }
+    // Test 7: Remove nonexistent item
+    interactor.removeItem("999");
+  }
 }
