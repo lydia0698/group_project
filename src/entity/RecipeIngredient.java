@@ -1,5 +1,6 @@
 package entity;
 
+/** Represents an ingredient and its original recipe measurement. */
 public class RecipeIngredient {
 
   private final String name;
