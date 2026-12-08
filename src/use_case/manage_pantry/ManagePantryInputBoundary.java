@@ -1,14 +1,18 @@
 
 package use_case.manage_pantry;
 
+/** Defines actions supported by the pantry use case. */
 public interface ManagePantryInputBoundary {
 
-    void addItem(ManagePantryInputData inputData);
+  /** Adds a pantry item. */
+  void addItem(ManagePantryInputData inputData);
 
-    void updateItem(ManagePantryInputData inputData);
+  /** Updates a pantry item. */
+  void updateItem(ManagePantryInputData inputData);
 
-    void removeItem(String itemId);
+  /** Removes a pantry item. */
+  void removeItem(String itemId);
 
-    void listItems();
+  /** Lists pantry items. */
+  void listItems();
 }
-

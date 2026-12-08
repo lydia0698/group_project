@@ -1,10 +1,12 @@
 
 package use_case.manage_pantry;
 
+/** Defines how pantry use case results are presented. */
 public interface ManagePantryOutputBoundary {
 
-    void presentSuccess(ManagePantryOutputData outputData);
+  /** Presents a successful result. */
+  void presentSuccess(ManagePantryOutputData outputData);
 
-    void presentError(String errorMessage);
+  /** Presents an error result. */
+  void presentError(String errorMessage);
 }
-
