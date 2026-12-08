@@ -1,15 +1,9 @@
 package test;
 
 import data_access.InMemoryPantryRepository;
-import use_case.track_expiration.ExpirationResult;
 import entity.PantryItem;
 import entity.ShelfLifeEstimate;
 import entity.StorageCondition;
-import use_case.track_expiration.ShelfLifeDataAccessInterface;
-import use_case.track_expiration.TrackExpirationInteractor;
-import use_case.track_expiration.TrackExpirationOutputBoundary;
-import use_case.track_expiration.TrackExpirationOutputData;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -18,656 +12,661 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import use_case.track_expiration.ExpirationResult;
+import use_case.track_expiration.ShelfLifeDataAccessInterface;
+import use_case.track_expiration.TrackExpirationInteractor;
+import use_case.track_expiration.TrackExpirationOutputBoundary;
+import use_case.track_expiration.TrackExpirationOutputData;
 
 /**
  * Tests for UC4: Track Ingredient Expiration Dates.
  */
 public class TrackExpirationInteractorTest {
 
-    private static final LocalDate TODAY = LocalDate.now();
+  private static final LocalDate TODAY = LocalDate.now();
 
-    private static final Clock CLOCK =
-            Clock.fixed(
-                    Instant.parse("2026-11-26T12:00:00Z"),
-                    ZoneOffset.UTC);
+  private static final Clock CLOCK =
+      Clock.fixed(
+          Instant.parse("2026-11-26T12:00:00Z"),
+          ZoneOffset.UTC);
 
-    /**
-     * Runs all UC4 tests.
-     *
-     * @param args command-line arguments
-     */
-    public static void main(String[] args) {
-        testEnteredExpiration();
-        testExpired();
-        testExpiringSoon();
-        testSafe();
-        testUnknown();
-        testPurchaseDate();
-        testStorageStartDate();
-        testInvalidStorageInformation();
+  /**
+   * Runs all UC4 tests.
+   *
+   * @param args command-line arguments
+   */
+  public static void main(String[] args) {
+    testEnteredExpiration();
+    testExpired();
+    testExpiringSoon();
+    testSafe();
+    testUnknown();
+    testPurchaseDate();
+    testStorageStartDate();
+    testInvalidStorageInformation();
 
-        testUpdateUnknownExpirationDate();
-        testRejectNullExpirationDate();
-        testRejectReplacingExistingExpirationDate();
-        testRejectOverridingFoodKeeperEstimate();
-        testUpdateExpirationDateUnknownItem();
+    testUpdateUnknownExpirationDate();
+    testRejectNullExpirationDate();
+    testRejectReplacingExistingExpirationDate();
+    testRejectOverridingFoodKeeperEstimate();
+    testUpdateExpirationDateUnknownItem();
 
-        testDeleteExpiredIngredient();
-        testDeleteEstimatedExpiredIngredient();
-        testRejectDeletingSafeIngredient();
-        testRejectDeletingExpiringSoonIngredient();
-        testRejectDeletingIngredientExpiringToday();
-        testRejectDeletingUnknownIngredient();
-        testDeleteUnknownItem();
-        testDeleteBlankItemId();
-        testDeletionRefreshesResults();
+    testDeleteExpiredIngredient();
+    testDeleteEstimatedExpiredIngredient();
+    testRejectDeletingSafeIngredient();
+    testRejectDeletingExpiringSoonIngredient();
+    testRejectDeletingIngredientExpiringToday();
+    testRejectDeletingUnknownIngredient();
+    testDeleteUnknownItem();
+    testDeleteBlankItemId();
+    testDeletionRefreshesResults();
 
-        System.out.println("All UC4 tests passed!");
+    System.out.println("All UC4 tests passed!");
+  }
+
+  private static PantryItem createItem(
+      String id,
+      String name,
+      LocalDate expirationDate) {
+
+    return new PantryItem(
+        id,
+        name,
+        BigDecimal.ONE,
+        "pcs",
+        expirationDate);
+  }
+
+  /**
+   * Fake presenter for capturing output and errors.
+   */
+  private static class TestPresenter
+      implements TrackExpirationOutputBoundary {
+
+    private TrackExpirationOutputData output;
+    private String error;
+
+    @Override
+    public void presentExpirationResults(
+        TrackExpirationOutputData data) {
+      output = data;
     }
 
-    private static PantryItem createItem(
-            String id,
-            String name,
-            LocalDate expirationDate) {
+    @Override
+    public void presentError(String message) {
+      error = message;
+    }
+  }
 
-        return new PantryItem(
-                id,
-                name,
-                BigDecimal.ONE,
-                "pcs",
-                expirationDate);
+  /**
+   * Fake FoodKeeper gateway with predictable shelf-life data.
+   */
+  private static class FakeFoodKeeper
+      implements ShelfLifeDataAccessInterface {
+
+    @Override
+    public Optional<ShelfLifeEstimate> getShelfLifeEstimate(
+        String name,
+        StorageCondition condition) {
+
+      if ("Butter".equals(name)
+          && condition == StorageCondition.REFRIGERATION) {
+
+        return Optional.of(new ShelfLifeEstimate(
+            30,
+            ShelfLifeEstimate.DateBasis.PURCHASE_DATE));
+      }
+
+      if ("Chicken".equals(name)
+          && condition == StorageCondition.FREEZING) {
+
+        return Optional.of(new ShelfLifeEstimate(
+            60,
+            ShelfLifeEstimate.DateBasis.STORAGE_START_DATE));
+      }
+
+      return Optional.empty();
     }
 
-    /**
-     * Fake presenter for capturing output and errors.
-     */
-    private static class TestPresenter
-            implements TrackExpirationOutputBoundary {
+    @Override
+    public OptionalInt getShelfLifeDays(
+        String name,
+        StorageCondition condition) {
 
-        private TrackExpirationOutputData output;
-        private String error;
+      Optional<ShelfLifeEstimate> estimate =
+          getShelfLifeEstimate(name, condition);
 
-        @Override
-        public void presentExpirationResults(
-                TrackExpirationOutputData data) {
-            output = data;
-        }
-
-        @Override
-        public void presentError(String message) {
-            error = message;
-        }
+      return estimate.isPresent()
+          ? OptionalInt.of(estimate.get().getDays())
+          : OptionalInt.empty();
     }
+  }
 
-    /**
-     * Fake FoodKeeper gateway with predictable shelf-life data.
-     */
-    private static class FakeFoodKeeper
-            implements ShelfLifeDataAccessInterface {
+  /**
+   * Creates fresh dependencies for each test.
+   */
+  private static class TestContext {
 
-        @Override
-        public Optional<ShelfLifeEstimate> getShelfLifeEstimate(
-                String name,
-                StorageCondition condition) {
+    private final InMemoryPantryRepository repository =
+        new InMemoryPantryRepository();
 
-            if ("Butter".equals(name)
-                    && condition == StorageCondition.REFRIGERATION) {
+    private final TestPresenter presenter =
+        new TestPresenter();
 
-                return Optional.of(new ShelfLifeEstimate(
-                        30,
-                        ShelfLifeEstimate.DateBasis.PURCHASE_DATE));
-            }
+    private final TrackExpirationInteractor interactor =
+        new TrackExpirationInteractor(
+            repository,
+            presenter,
+            new FakeFoodKeeper());
+  }
 
-            if ("Chicken".equals(name)
-                    && condition == StorageCondition.FREEZING) {
+  private static void assertTrue(
+      boolean condition,
+      String message) {
 
-                return Optional.of(new ShelfLifeEstimate(
-                        60,
-                        ShelfLifeEstimate.DateBasis.STORAGE_START_DATE));
-            }
-
-            return Optional.empty();
-        }
-
-        @Override
-        public OptionalInt getShelfLifeDays(
-                String name,
-                StorageCondition condition) {
-
-            Optional<ShelfLifeEstimate> estimate =
-                    getShelfLifeEstimate(name, condition);
-
-            return estimate.isPresent()
-                    ? OptionalInt.of(estimate.get().getDays())
-                    : OptionalInt.empty();
-        }
+    if (!condition) {
+      throw new AssertionError(message);
     }
+  }
 
-    /**
-     * Creates fresh dependencies for each test.
-     */
-    private static class TestContext {
+  private static ExpirationResult getOnlyResult(
+      TestContext context) {
 
-        private final InMemoryPantryRepository repository =
-                new InMemoryPantryRepository();
+    assertTrue(context.presenter.error == null,
+        "Unexpected error: " + context.presenter.error);
 
-        private final TestPresenter presenter =
-                new TestPresenter();
+    assertTrue(context.presenter.output != null,
+        "No output was presented");
 
-        private final TrackExpirationInteractor interactor =
-                new TrackExpirationInteractor(
-                        repository,
-                        presenter,
-                        new FakeFoodKeeper());
-    }
+    List<ExpirationResult> results =
+        context.presenter.output.getResults();
 
-    private static void assertTrue(
-            boolean condition,
-            String message) {
+    assertTrue(results.size() == 1,
+        "Expected exactly one result");
 
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-    }
+    return results.get(0);
+  }
 
-    private static ExpirationResult getOnlyResult(
-            TestContext context) {
+  // ---------------------------------------------------------
+  // Original expiration tests
+  // ---------------------------------------------------------
 
-        assertTrue(context.presenter.error == null,
-                "Unexpected error: " + context.presenter.error);
+  private static void testEnteredExpiration() {
+    TestContext context = new TestContext();
 
-        assertTrue(context.presenter.output != null,
-                "No output was presented");
+    PantryItem item = createItem(
+        "1", "Butter", TODAY.plusDays(5));
 
-        List<ExpirationResult> results =
-                context.presenter.output.getResults();
+    item.setStorageCondition(StorageCondition.REFRIGERATION);
+    item.setPurchaseDate(TODAY.minusDays(20));
 
-        assertTrue(results.size() == 1,
-                "Expected exactly one result");
+    context.repository.save(item);
+    context.interactor.checkExpiration();
 
-        return results.get(0);
-    }
+    ExpirationResult result = getOnlyResult(context);
 
-    // ---------------------------------------------------------
-    // Original expiration tests
-    // ---------------------------------------------------------
+    assertTrue(result.getExpirationDate()
+            .equals(TODAY.plusDays(5)),
+        "Entered date should take priority");
 
-    private static void testEnteredExpiration() {
-        TestContext context = new TestContext();
+    assertTrue(!result.isEstimated(),
+        "Entered date must not be estimated");
 
-        PantryItem item = createItem(
-                "1", "Butter", TODAY.plusDays(5));
+    System.out.println("PASS: Entered expiration");
+  }
 
-        item.setStorageCondition(StorageCondition.REFRIGERATION);
-        item.setPurchaseDate(TODAY.minusDays(20));
+  private static void testExpired() {
+    TestContext context = new TestContext();
 
-        context.repository.save(item);
-        context.interactor.checkExpiration();
+    context.repository.save(createItem(
+        "2", "Apple", TODAY.minusDays(1)));
 
-        ExpirationResult result = getOnlyResult(context);
+    context.interactor.checkExpiration();
 
-        assertTrue(result.getExpirationDate()
-                        .equals(TODAY.plusDays(5)),
-                "Entered date should take priority");
+    assertTrue(getOnlyResult(context).getStatus()
+            == ExpirationResult.Status.EXPIRED,
+        "Ingredient should be expired");
 
-        assertTrue(!result.isEstimated(),
-                "Entered date must not be estimated");
+    System.out.println("PASS: Expired");
+  }
 
-        System.out.println("PASS: Entered expiration");
-    }
+  private static void testExpiringSoon() {
+    TestContext context = new TestContext();
 
-    private static void testExpired() {
-        TestContext context = new TestContext();
+    context.repository.save(createItem(
+        "3", "Apple", TODAY.plusDays(2)));
 
-        context.repository.save(createItem(
-                "2", "Apple", TODAY.minusDays(1)));
+    context.interactor.checkExpiration();
 
-        context.interactor.checkExpiration();
+    assertTrue(getOnlyResult(context).getStatus()
+            == ExpirationResult.Status.EXPIRING_SOON,
+        "Ingredient should be expiring soon");
 
-        assertTrue(getOnlyResult(context).getStatus()
-                        == ExpirationResult.Status.EXPIRED,
-                "Ingredient should be expired");
+    System.out.println("PASS: Expiring soon");
+  }
 
-        System.out.println("PASS: Expired");
-    }
+  private static void testSafe() {
+    TestContext context = new TestContext();
 
-    private static void testExpiringSoon() {
-        TestContext context = new TestContext();
+    context.repository.save(createItem(
+        "4", "Apple", TODAY.plusDays(10)));
 
-        context.repository.save(createItem(
-                "3", "Apple", TODAY.plusDays(2)));
+    context.interactor.checkExpiration();
 
-        context.interactor.checkExpiration();
+    assertTrue(getOnlyResult(context).getStatus()
+            == ExpirationResult.Status.SAFE,
+        "Ingredient should be safe");
 
-        assertTrue(getOnlyResult(context).getStatus()
-                        == ExpirationResult.Status.EXPIRING_SOON,
-                "Ingredient should be expiring soon");
+    System.out.println("PASS: No warning");
+  }
 
-        System.out.println("PASS: Expiring soon");
-    }
+  private static void testUnknown() {
+    TestContext context = new TestContext();
 
-    private static void testSafe() {
-        TestContext context = new TestContext();
+    context.repository.save(createItem(
+        "5", "Tomato", null));
 
-        context.repository.save(createItem(
-                "4", "Apple", TODAY.plusDays(10)));
+    context.interactor.checkExpiration();
 
-        context.interactor.checkExpiration();
+    ExpirationResult result = getOnlyResult(context);
 
-        assertTrue(getOnlyResult(context).getStatus()
-                        == ExpirationResult.Status.SAFE,
-                "Ingredient should be safe");
+    assertTrue(result.getStatus()
+            == ExpirationResult.Status.UNKNOWN,
+        "Ingredient should have unknown status");
 
-        System.out.println("PASS: No warning");
-    }
+    assertTrue(result.getExpirationDate() == null,
+        "Unknown expiration date should be null");
 
-    private static void testUnknown() {
-        TestContext context = new TestContext();
+    System.out.println("PASS: Unknown");
+  }
 
-        context.repository.save(createItem(
-                "5", "Tomato", null));
+  private static void testPurchaseDate() {
+    TestContext context = new TestContext();
 
-        context.interactor.checkExpiration();
+    PantryItem butter = createItem("6", "Butter", null);
+    context.repository.save(butter);
 
-        ExpirationResult result = getOnlyResult(context);
+    context.interactor.updateStorageInfo(
+        "6",
+        StorageCondition.REFRIGERATION,
+        LocalDate.of(2026, 11, 1),
+        ShelfLifeEstimate.DateBasis.PURCHASE_DATE);
 
-        assertTrue(result.getStatus()
-                        == ExpirationResult.Status.UNKNOWN,
-                "Ingredient should have unknown status");
+    ExpirationResult result = getOnlyResult(context);
 
-        assertTrue(result.getExpirationDate() == null,
-                "Unknown expiration date should be null");
+    assertTrue(result.getExpirationDate().equals(
+            LocalDate.of(2026, 12, 1)),
+        "Butter should use purchase date + 30 days");
 
-        System.out.println("PASS: Unknown");
-    }
+    assertTrue(result.isEstimated(),
+        "Butter should be marked estimated");
 
-    private static void testPurchaseDate() {
-        TestContext context = new TestContext();
+    assertTrue(context.repository.findById("6")
+            .getPurchaseDate()
+            .equals(LocalDate.of(2026, 11, 1)),
+        "Purchase date should be saved");
 
-        PantryItem butter = createItem("6", "Butter", null);
-        context.repository.save(butter);
+    System.out.println("PASS: Purchase date");
+  }
 
-        context.interactor.updateStorageInfo(
-                "6",
-                StorageCondition.REFRIGERATION,
-                LocalDate.of(2026, 11, 1),
-                ShelfLifeEstimate.DateBasis.PURCHASE_DATE);
+  private static void testStorageStartDate() {
+    TestContext context = new TestContext();
 
-        ExpirationResult result = getOnlyResult(context);
+    PantryItem chicken = createItem("7", "Chicken", null);
+    context.repository.save(chicken);
 
-        assertTrue(result.getExpirationDate().equals(
-                        LocalDate.of(2026, 12, 1)),
-                "Butter should use purchase date + 30 days");
+    context.interactor.updateStorageInfo(
+        "7",
+        StorageCondition.FREEZING,
+        LocalDate.of(2026, 11, 10),
+        ShelfLifeEstimate.DateBasis.STORAGE_START_DATE);
 
-        assertTrue(result.isEstimated(),
-                "Butter should be marked estimated");
+    ExpirationResult result = getOnlyResult(context);
 
-        assertTrue(context.repository.findById("6")
-                        .getPurchaseDate()
-                        .equals(LocalDate.of(2026, 11, 1)),
-                "Purchase date should be saved");
+    assertTrue(result.getExpirationDate().equals(
+            LocalDate.of(2027, 1, 9)),
+        "Chicken should use storage start date + 60 days");
 
-        System.out.println("PASS: Purchase date");
-    }
+    assertTrue(context.repository.findById("7")
+            .getStorageStartDate()
+            .equals(LocalDate.of(2026, 11, 10)),
+        "Storage start date should be saved");
 
-    private static void testStorageStartDate() {
-        TestContext context = new TestContext();
+    System.out.println("PASS: Storage start date");
+  }
 
-        PantryItem chicken = createItem("7", "Chicken", null);
-        context.repository.save(chicken);
+  private static void testInvalidStorageInformation() {
+    TestContext context = new TestContext();
 
-        context.interactor.updateStorageInfo(
-                "7",
-                StorageCondition.FREEZING,
-                LocalDate.of(2026, 11, 10),
-                ShelfLifeEstimate.DateBasis.STORAGE_START_DATE);
+    PantryItem butter = createItem("8", "Butter", null);
+    context.repository.save(butter);
 
-        ExpirationResult result = getOnlyResult(context);
+    context.interactor.updateStorageInfo(
+        "8",
+        StorageCondition.REFRIGERATION,
+        TODAY.minusDays(5),
+        ShelfLifeEstimate.DateBasis.STORAGE_START_DATE);
 
-        assertTrue(result.getExpirationDate().equals(
-                        LocalDate.of(2027, 1, 9)),
-                "Chicken should use storage start date + 60 days");
+    assertTrue(context.presenter.error != null,
+        "Wrong date basis should produce an error");
 
-        assertTrue(context.repository.findById("7")
-                        .getStorageStartDate()
-                        .equals(LocalDate.of(2026, 11, 10)),
-                "Storage start date should be saved");
+    assertTrue(butter.getStorageCondition() == null,
+        "Invalid update must not change storage condition");
 
-        System.out.println("PASS: Storage start date");
-    }
+    assertTrue(butter.getPurchaseDate() == null,
+        "Invalid update must not save purchase date");
 
-    private static void testInvalidStorageInformation() {
-        TestContext context = new TestContext();
+    System.out.println("PASS: Invalid storage information");
+  }
 
-        PantryItem butter = createItem("8", "Butter", null);
-        context.repository.save(butter);
+  // ---------------------------------------------------------
+  // New tests: Edit expiration dates
+  // ---------------------------------------------------------
 
-        context.interactor.updateStorageInfo(
-                "8",
-                StorageCondition.REFRIGERATION,
-                TODAY.minusDays(5),
-                ShelfLifeEstimate.DateBasis.STORAGE_START_DATE);
+  private static void testUpdateUnknownExpirationDate() {
+    TestContext context = new TestContext();
 
-        assertTrue(context.presenter.error != null,
-                "Wrong date basis should produce an error");
+    context.repository.save(createItem("9", "Tomato", null));
 
-        assertTrue(butter.getStorageCondition() == null,
-                "Invalid update must not change storage condition");
+    LocalDate enteredDate = TODAY.plusDays(7);
 
-        assertTrue(butter.getPurchaseDate() == null,
-                "Invalid update must not save purchase date");
+    context.interactor.updateExpirationDate("9", enteredDate);
 
-        System.out.println("PASS: Invalid storage information");
-    }
+    assertTrue(context.presenter.error == null,
+        "Manual date entry should not report an error");
 
-    // ---------------------------------------------------------
-    // New tests: Edit expiration dates
-    // ---------------------------------------------------------
+    assertTrue(enteredDate.equals(
+            context.repository.findById("9")
+                .getExpirationDate()),
+        "Manually entered date should be saved");
 
-    private static void testUpdateUnknownExpirationDate() {
-        TestContext context = new TestContext();
+    ExpirationResult result = getOnlyResult(context);
 
-        context.repository.save(createItem("9", "Tomato", null));
+    assertTrue(enteredDate.equals(result.getExpirationDate()),
+        "Refreshed result should use the entered date");
 
-        LocalDate enteredDate = TODAY.plusDays(7);
+    assertTrue(!result.isEstimated(),
+        "Manually entered date must not be estimated");
 
-        context.interactor.updateExpirationDate("9", enteredDate);
+    assertTrue(result.getStatus()
+            == ExpirationResult.Status.SAFE,
+        "A date seven days away should be safe");
 
-        assertTrue(context.presenter.error == null,
-                "Manual date entry should not report an error");
+    System.out.println(
+        "PASS: Set manual expiration date and refresh");
+  }
 
-        assertTrue(enteredDate.equals(
-                        context.repository.findById("9")
-                                .getExpirationDate()),
-                "Manually entered date should be saved");
+  private static void testRejectNullExpirationDate() {
+    TestContext context = new TestContext();
 
-        ExpirationResult result = getOnlyResult(context);
+    context.repository.save(createItem("10", "Tomato", null));
 
-        assertTrue(enteredDate.equals(result.getExpirationDate()),
-                "Refreshed result should use the entered date");
+    context.interactor.updateExpirationDate("10", null);
 
-        assertTrue(!result.isEstimated(),
-                "Manually entered date must not be estimated");
+    assertTrue(context.presenter.error != null,
+        "Null expiration date should produce an error");
 
-        assertTrue(result.getStatus()
-                        == ExpirationResult.Status.SAFE,
-                "A date seven days away should be safe");
+    assertTrue(context.repository.findById("10")
+            .getExpirationDate() == null,
+        "Invalid input must not modify the ingredient");
 
-        System.out.println(
-                "PASS: Set manual expiration date and refresh");
-    }
+    System.out.println("PASS: Reject missing manual date");
+  }
 
-    private static void testRejectNullExpirationDate() {
-        TestContext context = new TestContext();
+  private static void testRejectReplacingExistingExpirationDate() {
+    TestContext context = new TestContext();
 
-        context.repository.save(createItem("10", "Tomato", null));
+    LocalDate existingDate = TODAY.plusDays(8);
 
-        context.interactor.updateExpirationDate("10", null);
+    context.repository.save(createItem(
+        "11", "Apple", existingDate));
 
-        assertTrue(context.presenter.error != null,
-                "Null expiration date should produce an error");
+    context.interactor.updateExpirationDate(
+        "11", TODAY.minusDays(1));
 
-        assertTrue(context.repository.findById("10")
-                        .getExpirationDate() == null,
-                "Invalid input must not modify the ingredient");
+    assertTrue(context.presenter.error != null,
+        "Replacing an existing date should report an error");
 
-        System.out.println("PASS: Reject missing manual date");
-    }
+    assertTrue(existingDate.equals(
+            context.repository.findById("11")
+                .getExpirationDate()),
+        "Existing expiration date must remain unchanged");
 
-    private static void testRejectReplacingExistingExpirationDate() {
-        TestContext context = new TestContext();
+    System.out.println("PASS: Reject replacing existing date");
+  }
 
-        LocalDate existingDate = TODAY.plusDays(8);
+  private static void testRejectOverridingFoodKeeperEstimate() {
+    TestContext context = new TestContext();
 
-        context.repository.save(createItem(
-                "11", "Apple", existingDate));
+    PantryItem butter = createItem("12", "Butter", null);
+    butter.setStorageCondition(StorageCondition.REFRIGERATION);
+    butter.setPurchaseDate(TODAY.minusDays(5));
 
-        context.interactor.updateExpirationDate(
-                "11", TODAY.minusDays(1));
+    context.repository.save(butter);
 
-        assertTrue(context.presenter.error != null,
-                "Replacing an existing date should report an error");
+    context.interactor.updateExpirationDate(
+        "12", TODAY.plusDays(10));
 
-        assertTrue(existingDate.equals(
-                        context.repository.findById("11")
-                                .getExpirationDate()),
-                "Existing expiration date must remain unchanged");
+    assertTrue(context.presenter.error != null,
+        "FoodKeeper-estimated item should reject manual override");
 
-        System.out.println("PASS: Reject replacing existing date");
-    }
+    assertTrue(context.repository.findById("12")
+            .getExpirationDate() == null,
+        "Rejected manual date must not be stored");
 
-    private static void testRejectOverridingFoodKeeperEstimate() {
-        TestContext context = new TestContext();
+    System.out.println(
+        "PASS: Reject overriding FoodKeeper estimate");
+  }
 
-        PantryItem butter = createItem("12", "Butter", null);
-        butter.setStorageCondition(StorageCondition.REFRIGERATION);
-        butter.setPurchaseDate(TODAY.minusDays(5));
+  private static void testUpdateExpirationDateUnknownItem() {
+    TestContext context = new TestContext();
 
-        context.repository.save(butter);
+    context.interactor.updateExpirationDate(
+        "missing", TODAY);
 
-        context.interactor.updateExpirationDate(
-                "12", TODAY.plusDays(10));
+    assertTrue(context.presenter.error != null,
+        "Unknown ingredient ID should report an error");
 
-        assertTrue(context.presenter.error != null,
-                "FoodKeeper-estimated item should reject manual override");
+    assertTrue(context.repository.findAll().isEmpty(),
+        "Unknown ID must not create an ingredient");
 
-        assertTrue(context.repository.findById("12")
-                        .getExpirationDate() == null,
-                "Rejected manual date must not be stored");
+    System.out.println("PASS: Reject editing unknown item");
+  }
 
-        System.out.println(
-                "PASS: Reject overriding FoodKeeper estimate");
-    }
+  // ---------------------------------------------------------
+  // New tests: Delete expired ingredients
+  // ---------------------------------------------------------
 
-    private static void testUpdateExpirationDateUnknownItem() {
-        TestContext context = new TestContext();
+  private static void testDeleteExpiredIngredient() {
+    TestContext context = new TestContext();
 
-        context.interactor.updateExpirationDate(
-                "missing", TODAY);
+    context.repository.save(createItem(
+        "13", "Milk", TODAY.minusDays(1)));
 
-        assertTrue(context.presenter.error != null,
-                "Unknown ingredient ID should report an error");
+    context.interactor.deleteExpiredIngredient("13");
 
-        assertTrue(context.repository.findAll().isEmpty(),
-                "Unknown ID must not create an ingredient");
+    assertTrue(context.presenter.error == null,
+        "Deleting an expired ingredient should succeed");
 
-        System.out.println("PASS: Reject editing unknown item");
-    }
+    assertTrue(context.repository.findById("13") == null,
+        "Expired ingredient must be removed");
 
-    // ---------------------------------------------------------
-    // New tests: Delete expired ingredients
-    // ---------------------------------------------------------
+    assertTrue(context.presenter.output != null
+            && context.presenter.output.getResults().isEmpty(),
+        "Deletion should publish an empty result list");
 
-    private static void testDeleteExpiredIngredient() {
-        TestContext context = new TestContext();
+    System.out.println("PASS: Delete expired ingredient");
+  }
 
-        context.repository.save(createItem(
-                "13", "Milk", TODAY.minusDays(1)));
+  private static void testDeleteEstimatedExpiredIngredient() {
+    TestContext context = new TestContext();
 
-        context.interactor.deleteExpiredIngredient("13");
+    PantryItem butter = createItem("14", "Butter", null);
+    butter.setStorageCondition(StorageCondition.REFRIGERATION);
+    butter.setPurchaseDate(TODAY.minusDays(35));
 
-        assertTrue(context.presenter.error == null,
-                "Deleting an expired ingredient should succeed");
+    context.repository.save(butter);
 
-        assertTrue(context.repository.findById("13") == null,
-                "Expired ingredient must be removed");
+    context.interactor.checkExpiration();
 
-        assertTrue(context.presenter.output != null
-                        && context.presenter.output.getResults().isEmpty(),
-                "Deletion should publish an empty result list");
+    assertTrue(getOnlyResult(context).getStatus()
+            == ExpirationResult.Status.EXPIRED,
+        "Butter should be expired according to FoodKeeper");
 
-        System.out.println("PASS: Delete expired ingredient");
-    }
+    context.interactor.deleteExpiredIngredient("14");
 
-    private static void testDeleteEstimatedExpiredIngredient() {
-        TestContext context = new TestContext();
+    assertTrue(context.presenter.error == null,
+        "Estimated expired ingredient should be deletable");
 
-        PantryItem butter = createItem("14", "Butter", null);
-        butter.setStorageCondition(StorageCondition.REFRIGERATION);
-        butter.setPurchaseDate(TODAY.minusDays(35));
+    assertTrue(context.repository.findById("14") == null,
+        "Estimated expired ingredient must be removed");
 
-        context.repository.save(butter);
+    System.out.println(
+        "PASS: Delete estimated expired ingredient");
+  }
 
-        context.interactor.checkExpiration();
+  private static void testRejectDeletingSafeIngredient() {
+    TestContext context = new TestContext();
 
-        assertTrue(getOnlyResult(context).getStatus()
-                        == ExpirationResult.Status.EXPIRED,
-                "Butter should be expired according to FoodKeeper");
+    context.repository.save(createItem(
+        "15", "Apple", TODAY.plusDays(10)));
 
-        context.interactor.deleteExpiredIngredient("14");
+    context.interactor.deleteExpiredIngredient("15");
 
-        assertTrue(context.presenter.error == null,
-                "Estimated expired ingredient should be deletable");
+    assertTrue(context.presenter.error != null,
+        "Deleting a safe ingredient should report an error");
 
-        assertTrue(context.repository.findById("14") == null,
-                "Estimated expired ingredient must be removed");
+    assertTrue(context.repository.findById("15") != null,
+        "Safe ingredient must remain in the repository");
 
-        System.out.println(
-                "PASS: Delete estimated expired ingredient");
-    }
+    System.out.println(
+        "PASS: Reject deletion of safe ingredient");
+  }
 
-    private static void testRejectDeletingSafeIngredient() {
-        TestContext context = new TestContext();
+  private static void testRejectDeletingExpiringSoonIngredient() {
+    TestContext context = new TestContext();
 
-        context.repository.save(createItem(
-                "15", "Apple", TODAY.plusDays(10)));
+    context.repository.save(createItem(
+        "16", "Apple", TODAY.plusDays(2)));
 
-        context.interactor.deleteExpiredIngredient("15");
+    context.interactor.deleteExpiredIngredient("16");
 
-        assertTrue(context.presenter.error != null,
-                "Deleting a safe ingredient should report an error");
+    assertTrue(context.presenter.error != null,
+        "Expiring-soon ingredient must not be deleted");
 
-        assertTrue(context.repository.findById("15") != null,
-                "Safe ingredient must remain in the repository");
+    assertTrue(context.repository.findById("16") != null,
+        "Expiring-soon ingredient must remain");
 
-        System.out.println(
-                "PASS: Reject deletion of safe ingredient");
-    }
+    System.out.println(
+        "PASS: Reject deletion of expiring-soon ingredient");
+  }
 
-    private static void testRejectDeletingExpiringSoonIngredient() {
-        TestContext context = new TestContext();
+  private static void testRejectDeletingIngredientExpiringToday() {
+    TestContext context = new TestContext();
 
-        context.repository.save(createItem(
-                "16", "Apple", TODAY.plusDays(2)));
+    context.repository.save(createItem(
+        "17", "Apple", TODAY));
 
-        context.interactor.deleteExpiredIngredient("16");
+    context.interactor.deleteExpiredIngredient("17");
 
-        assertTrue(context.presenter.error != null,
-                "Expiring-soon ingredient must not be deleted");
+    assertTrue(context.presenter.error != null,
+        "Expiration today is not already expired");
 
-        assertTrue(context.repository.findById("16") != null,
-                "Expiring-soon ingredient must remain");
+    assertTrue(context.repository.findById("17") != null,
+        "Ingredient expiring today must remain");
 
-        System.out.println(
-                "PASS: Reject deletion of expiring-soon ingredient");
-    }
+    System.out.println(
+        "PASS: Reject deletion of ingredient expiring today");
+  }
 
-    private static void testRejectDeletingIngredientExpiringToday() {
-        TestContext context = new TestContext();
+  private static void testRejectDeletingUnknownIngredient() {
+    TestContext context = new TestContext();
 
-        context.repository.save(createItem(
-                "17", "Apple", TODAY));
+    context.repository.save(createItem(
+        "18", "Tomato", null));
 
-        context.interactor.deleteExpiredIngredient("17");
+    context.interactor.deleteExpiredIngredient("18");
 
-        assertTrue(context.presenter.error != null,
-                "Expiration today is not already expired");
+    assertTrue(context.presenter.error != null,
+        "Unknown expiration date should not permit deletion");
 
-        assertTrue(context.repository.findById("17") != null,
-                "Ingredient expiring today must remain");
+    assertTrue(context.repository.findById("18") != null,
+        "Unknown-date ingredient must remain");
 
-        System.out.println(
-                "PASS: Reject deletion of ingredient expiring today");
-    }
+    System.out.println(
+        "PASS: Reject deletion of unknown-date ingredient");
+  }
 
-    private static void testRejectDeletingUnknownIngredient() {
-        TestContext context = new TestContext();
+  private static void testDeleteUnknownItem() {
+    TestContext context = new TestContext();
 
-        context.repository.save(createItem(
-                "18", "Tomato", null));
+    context.interactor.deleteExpiredIngredient("missing");
 
-        context.interactor.deleteExpiredIngredient("18");
+    assertTrue(context.presenter.error != null,
+        "Unknown ID should produce an error");
 
-        assertTrue(context.presenter.error != null,
-                "Unknown expiration date should not permit deletion");
+    assertTrue(context.repository.findAll().isEmpty(),
+        "Unknown ID must not modify the repository");
 
-        assertTrue(context.repository.findById("18") != null,
-                "Unknown-date ingredient must remain");
+    System.out.println("PASS: Reject deletion of unknown item");
+  }
 
-        System.out.println(
-                "PASS: Reject deletion of unknown-date ingredient");
-    }
+  private static void testDeleteBlankItemId() {
+    TestContext context = new TestContext();
 
-    private static void testDeleteUnknownItem() {
-        TestContext context = new TestContext();
+    context.interactor.deleteExpiredIngredient("  ");
 
-        context.interactor.deleteExpiredIngredient("missing");
+    assertTrue(context.presenter.error != null,
+        "Blank ID should produce an error");
 
-        assertTrue(context.presenter.error != null,
-                "Unknown ID should produce an error");
+    System.out.println("PASS: Reject blank deletion ID");
+  }
 
-        assertTrue(context.repository.findAll().isEmpty(),
-                "Unknown ID must not modify the repository");
+  // ---------------------------------------------------------
+  // New test: Refresh after deletion
+  // ---------------------------------------------------------
 
-        System.out.println("PASS: Reject deletion of unknown item");
-    }
+  private static void testDeletionRefreshesResults() {
+    TestContext context = new TestContext();
 
-    private static void testDeleteBlankItemId() {
-        TestContext context = new TestContext();
+    context.repository.save(createItem(
+        "19", "Expired Milk", TODAY.minusDays(4)));
 
-        context.interactor.deleteExpiredIngredient("  ");
+    context.repository.save(createItem(
+        "20", "Fresh Apple", TODAY.plusDays(10)));
 
-        assertTrue(context.presenter.error != null,
-                "Blank ID should produce an error");
+    context.interactor.checkExpiration();
 
-        System.out.println("PASS: Reject blank deletion ID");
-    }
+    assertTrue(context.presenter.output.getResults().size() == 2,
+        "Initial check should show two ingredients");
 
-    // ---------------------------------------------------------
-    // New test: Refresh after deletion
-    // ---------------------------------------------------------
+    // Clear the captured output to verify a new result is sent.
+    context.presenter.output = null;
 
-    private static void testDeletionRefreshesResults() {
-        TestContext context = new TestContext();
+    context.interactor.deleteExpiredIngredient("19");
 
-        context.repository.save(createItem(
-                "19", "Expired Milk", TODAY.minusDays(4)));
+    assertTrue(context.presenter.error == null,
+        "Successful deletion should not report an error");
 
-        context.repository.save(createItem(
-                "20", "Fresh Apple", TODAY.plusDays(10)));
+    assertTrue(context.presenter.output != null,
+        "Deletion must publish refreshed results");
 
-        context.interactor.checkExpiration();
+    assertTrue(context.presenter.output.getResults().size() == 1,
+        "Only one ingredient should remain");
 
-        assertTrue(context.presenter.output.getResults().size() == 2,
-                "Initial check should show two ingredients");
+    ExpirationResult remaining =
+        context.presenter.output.getResults().get(0);
 
-        // Clear the captured output to verify a new result is sent.
-        context.presenter.output = null;
+    assertTrue("20".equals(remaining.getItemId()),
+        "Remaining ingredient should be Fresh Apple");
 
-        context.interactor.deleteExpiredIngredient("19");
+    assertTrue(remaining.getStatus()
+            == ExpirationResult.Status.SAFE,
+        "Remaining ingredient should retain SAFE status");
 
-        assertTrue(context.presenter.error == null,
-                "Successful deletion should not report an error");
+    assertTrue(context.repository.findById("19") == null,
+        "Deleted ingredient must be removed from storage");
 
-        assertTrue(context.presenter.output != null,
-                "Deletion must publish refreshed results");
-
-        assertTrue(context.presenter.output.getResults().size() == 1,
-                "Only one ingredient should remain");
-
-        ExpirationResult remaining =
-                context.presenter.output.getResults().get(0);
-
-        assertTrue("20".equals(remaining.getItemId()),
-                "Remaining ingredient should be Fresh Apple");
-
-        assertTrue(remaining.getStatus()
-                        == ExpirationResult.Status.SAFE,
-                "Remaining ingredient should retain SAFE status");
-
-        assertTrue(context.repository.findById("19") == null,
-                "Deleted ingredient must be removed from storage");
-
-        System.out.println("PASS: Deletion refreshes results");
-    }
+    System.out.println("PASS: Deletion refreshes results");
+  }
 }

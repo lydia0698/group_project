@@ -33,9 +33,9 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
-import javax.swing.SpinnerDateModel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SpinnerDateModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellEditor;
@@ -621,7 +621,7 @@ public class ManagePantryView extends JPanel {
     JTextField nameField = new JTextField(
         editing ? existingItem.getName() : "", 15);
 
-    JTextField quantityField = new JTextField(
+    final JTextField quantityField = new JTextField(
         editing ? formatQuantity(existingItem) : "", 15);
 
     JComboBox<String> storageBox =
