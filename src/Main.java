@@ -1,21 +1,26 @@
 import app.AppBuilder;
+import javax.swing.SwingUtilities;
 import view.MainFrame;
 import view.theme.UITheme;
 
-import javax.swing.SwingUtilities;
-
+/** Launches the Smart Kitchen Assistant. */
 public class Main {
 
-    public static void main(String[] args) {
+  /**
+   * Starts the application on the Swing event dispatch thread.
+   *
+   * @param args Command-line arguments.
+   */
+  public static void main(String[] args) {
 
-        SwingUtilities.invokeLater(() -> {
+    SwingUtilities.invokeLater(() -> {
 
-            UITheme.install();
+      UITheme.install();
 
-            MainFrame mainFrame = AppBuilder.build();
+      MainFrame mainFrame = AppBuilder.build();
 
-            mainFrame.setVisible(true);
+      mainFrame.setVisible(true);
 
-        });
-    }
+    });
+  }
 }
