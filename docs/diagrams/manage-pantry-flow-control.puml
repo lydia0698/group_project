@@ -1,0 +1,54 @@
+@startuml
+title Manage Pantry — Complete Workflow
+
+left to right direction
+
+skinparam shadowing false
+skinparam defaultFontSize 16
+skinparam rectangle {
+    BackgroundColor #F8F8F5
+    BorderColor #315C45
+    RoundCorner 15
+}
+skinparam ArrowColor #315C45
+
+rectangle "Open\nManage Pantry" as Open
+rectangle "Load saved inventory\nfrom pantry.json" as Load
+rectangle "Display pantry\ninventory" as Display
+rectangle "User selects\nan action" as Action #DCEBDD
+
+rectangle "Add Item\nCreate PantryItem" as Add
+rectangle "Update Item\nModify PantryItem" as Update
+rectangle "Remove Item\nLocate PantryItem" as Remove
+
+rectangle "Validate\nrequest" as Validate #DCEBDD
+rectangle "Save or delete through\nPantryRepository" as Repository
+rectangle "JsonPantryRepository\nupdates pantry.json" as JSON
+rectangle "Presenter updates\nViewModel" as Presenter
+rectangle "View displays\nlatest inventory" as Refresh
+
+rectangle "Display error\nfeedback" as Error #F7D7D7
+
+Open --> Load
+Load --> Display
+Display --> Action
+
+Action --> Add : Add
+Action --> Update : Update
+Action --> Remove : Remove
+
+Add --> Validate
+Update --> Validate
+Remove --> Validate
+
+Validate --> Repository : Valid
+Validate --> Error : Invalid
+
+Repository --> JSON
+JSON --> Presenter
+Presenter --> Refresh
+
+Error --> Display
+Refresh --> Display
+
+@enduml

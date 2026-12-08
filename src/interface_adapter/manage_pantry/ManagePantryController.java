@@ -1,150 +1,130 @@
-
 package interface_adapter.manage_pantry;
 
-import use_case.manage_pantry.ManagePantryInputBoundary;
-import use_case.manage_pantry.ManagePantryInputData;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.UUID;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import use_case.manage_pantry.ManagePantryInputBoundary;
+import use_case.manage_pantry.ManagePantryInputData;
 
+/** Coordinates pantry view actions with the pantry use case. */
 public class ManagePantryController {
 
-    private final ManagePantryInputBoundary interactor;
+  private static final Pattern QUANTITY_PATTERN =
+      Pattern.compile("^(\\d+(?:\\.\\d+)?)\\s*([a-zA-Z]*)$");
 
-    private static final Pattern QUANTITY_PATTERN =
-            Pattern.compile("^(\\d+(?:\\.\\d+)?)\\s*([a-zA-Z]*)$");
+  private final ManagePantryInputBoundary interactor;
 
-    public ManagePantryController(
-            ManagePantryInputBoundary interactor) {
-        this.interactor = interactor;
+  /** Creates a controller using the given pantry use case. */
+  public ManagePantryController(ManagePantryInputBoundary interactor) {
+    this.interactor = interactor;
+  }
+
+  /** Adds a pantry item with an optional expiration date. */
+  public void addItem(
+      String name, String quantityText, LocalDate expirationDate) {
+    String id = UUID.randomUUID().toString();
+
+    ManagePantryInputData inputData = createInputData(
+        id, name, quantityText, expirationDate);
+
+    interactor.addItem(inputData);
+  }
+
+  /** Adds a pantry item with storage and purchase information. */
+  public void addItem(
+      String name,
+      String quantityText,
+      String storageCondition,
+      LocalDate purchaseDate) {
+    if (purchaseDate == null) {
+      throw new IllegalArgumentException("Purchase date is required.");
     }
 
-    public void addItem(
-            String name,
-            String quantityText,
-            LocalDate expirationDate) {
+    String id = UUID.randomUUID().toString();
 
-        String id = UUID.randomUUID().toString();
+    // Reuse the existing quantity parser.
+    ManagePantryInputData basic = createInputData(
+        id, name, quantityText, null);
 
-        ManagePantryInputData inputData =
-                createInputData(id, name, quantityText, expirationDate);
+    ManagePantryInputData input = new ManagePantryInputData(
+        id,
+        basic.getName(),
+        basic.getQuantity(),
+        basic.getUnit(),
+        null,
+        storageCondition,
+        purchaseDate,
+        purchaseDate);
 
-        interactor.addItem(inputData);
+    interactor.addItem(input);
+  }
+
+  /** Updates a pantry item with an optional expiration date. */
+  public void updateItem(
+      String id, String name, String quantityText, LocalDate expirationDate) {
+    ManagePantryInputData inputData = createInputData(
+        id, name, quantityText, expirationDate);
+
+    interactor.updateItem(inputData);
+  }
+
+  /** Updates a pantry item with storage and purchase information. */
+  public void updateItem(
+      String id,
+      String name,
+      String quantityText,
+      String storageCondition,
+      LocalDate purchaseDate) {
+    if (purchaseDate == null) {
+      throw new IllegalArgumentException("Purchase date is required.");
     }
 
-    public void updateItem(
-            String id,
-            String name,
-            String quantityText,
-            LocalDate expirationDate) {
+    ManagePantryInputData basic = createInputData(
+        id, name, quantityText, null);
 
-        ManagePantryInputData inputData =
-                createInputData(id, name, quantityText, expirationDate);
+    ManagePantryInputData input = new ManagePantryInputData(
+        id,
+        basic.getName(),
+        basic.getQuantity(),
+        basic.getUnit(),
+        null,
+        storageCondition,
+        purchaseDate,
+        purchaseDate);
 
-        interactor.updateItem(inputData);
+    interactor.updateItem(input);
+  }
+
+  private ManagePantryInputData createInputData(
+      String id, String name, String quantityText, LocalDate expirationDate) {
+    Matcher matcher = QUANTITY_PATTERN.matcher(quantityText.trim());
+
+    if (!matcher.matches()) {
+      throw new IllegalArgumentException(
+          "Invalid quantity. Examples: 500ml, 200g, 1kg, 3");
     }
 
-    private ManagePantryInputData createInputData(
-            String id,
-            String name,
-            String quantityText,
-            LocalDate expirationDate) {
+    BigDecimal quantity = new BigDecimal(matcher.group(1));
 
-        Matcher matcher =
-                QUANTITY_PATTERN.matcher(quantityText.trim());
+    String unit = matcher.group(2).toLowerCase(Locale.ROOT);
 
-        if (!matcher.matches()) {
-            throw new IllegalArgumentException(
-                    "Invalid quantity. Examples: 500ml, 200g, 1kg, 3"
-            );
-        }
-
-        BigDecimal quantity = new BigDecimal(matcher.group(1));
-
-        String unit = matcher.group(2).toLowerCase(Locale.ROOT);
-
-        if (unit.isEmpty()) {
-            unit = "pcs";
-        }
-
-        return new ManagePantryInputData(
-                id,
-                name,
-                quantity,
-                unit,
-                expirationDate
-        );
+    if (unit.isEmpty()) {
+      unit = "pcs";
     }
 
-    public void removeItem(String itemId) {
-        interactor.removeItem(itemId);
-    }
+    return new ManagePantryInputData(id, name, quantity, unit, expirationDate);
+  }
 
-    public void listItems() {
-        interactor.listItems();
-    }
+  /** Removes a pantry item by its identifier. */
+  public void removeItem(String itemId) {
+    interactor.removeItem(itemId);
+  }
 
-    public void addItem(
-            String name,
-            String quantityText,
-            String storageCondition,
-            LocalDate purchaseDate) {
-
-        if (purchaseDate == null) {
-            throw new IllegalArgumentException(
-                    "Purchase date is required.");
-        }
-
-        String id = UUID.randomUUID().toString();
-
-        // Reuse the existing quantity parser.
-        ManagePantryInputData basic = createInputData(
-                id, name, quantityText, null);
-
-        ManagePantryInputData input = new ManagePantryInputData(
-                id,
-                basic.getName(),
-                basic.getQuantity(),
-                basic.getUnit(),
-                null,
-                storageCondition,
-                purchaseDate,
-                purchaseDate
-        );
-
-        interactor.addItem(input);
-    }
-
-    public void updateItem(
-            String id,
-            String name,
-            String quantityText,
-            String storageCondition,
-            LocalDate purchaseDate) {
-
-        if (purchaseDate == null) {
-            throw new IllegalArgumentException(
-                    "Purchase date is required.");
-        }
-
-        ManagePantryInputData basic = createInputData(
-                id, name, quantityText, null);
-
-        ManagePantryInputData input = new ManagePantryInputData(
-                id,
-                basic.getName(),
-                basic.getQuantity(),
-                basic.getUnit(),
-                null,
-                storageCondition,
-                purchaseDate,
-                purchaseDate
-        );
-
-        interactor.updateItem(input);
-    }
-
+  /** Requests the current pantry item list. */
+  public void listItems() {
+    interactor.listItems();
+  }
 }
