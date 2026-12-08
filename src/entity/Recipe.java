@@ -2,7 +2,9 @@ package entity;
 
 import java.util.List;
 
-/** Contains recipe details, ingredients, and cooking instructions. */
+/**
+ * Represents a recipe with ingredients and cooking instructions.
+ */
 public class Recipe {
 
   private final String id;
@@ -10,12 +12,25 @@ public class Recipe {
   private final List<RecipeIngredient> ingredients;
   private final String instructions;
 
-  /** Creates the entity from the supplied values. */
+  /**
+   * Constructs a recipe without cooking instructions.
+   *
+   * @param id the recipe ID
+   * @param name the recipe name
+   * @param ingredients the recipe ingredients
+   */
   public Recipe(String id, String name, List<RecipeIngredient> ingredients) {
     this(id, name, ingredients, "");
   }
 
-  /** Creates the entity from the supplied values. */
+  /**
+   * Constructs a recipe with cooking instructions.
+   *
+   * @param id the recipe ID
+   * @param name the recipe name
+   * @param ingredients the recipe ingredients
+   * @param instructions the cooking instructions
+   */
   public Recipe(String id, String name, List<RecipeIngredient> ingredients, String instructions) {
     this.id = id;
     this.name = name;
