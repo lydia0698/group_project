@@ -1,4 +1,3 @@
-
 package use_case.pantry;
 
 import entity.PantryItem;
@@ -10,12 +9,12 @@ public interface PantryRepository {
   /** Returns all pantry items. */
   List<PantryItem> findAll();
 
-  /** Finds a pantry item by identifier. */
+  /** Returns the pantry item with the requested identifier. */
   PantryItem findById(String id);
 
-  /** Saves or updates a pantry item. */
+  /** Saves a pantry item. */
   void save(PantryItem item);
 
-  /** Deletes a pantry item by identifier. */
+  /** Deletes the pantry item with the requested identifier. */
   void deleteById(String id);
 }

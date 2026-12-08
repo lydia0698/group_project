@@ -16,7 +16,7 @@ import javax.swing.JToggleButton;
 import javax.swing.ScrollPaneConstants;
 import view.theme.UITheme;
 
-/** Displays ingredients as selectable chips. */
+/** Displays pantry ingredients as selectable chips. */
 public class IngredientSelectionPanel extends JPanel {
 
   private final Set<String> selectedIngredients = new LinkedHashSet<>();
@@ -27,7 +27,7 @@ public class IngredientSelectionPanel extends JPanel {
 
   private final Consumer<Integer> onSelectionChanged;
 
-  /** Creates a panel that reports changes to the number of selected ingredients. */
+  /** Creates a selection panel that reports the selected ingredient count. */
   public IngredientSelectionPanel(Consumer<Integer> onSelectionChanged) {
 
     this.onSelectionChanged = onSelectionChanged;
@@ -49,7 +49,7 @@ public class IngredientSelectionPanel extends JPanel {
     add(scroll, BorderLayout.CENTER);
   }
 
-  /** Replaces the available ingredients and preserves selections still in the list. */
+  /** Replaces the available ingredient choices while retaining valid selections. */
   public void setIngredients(List<String> ingredients) {
 
     availableIngredients = List.copyOf(new LinkedHashSet<>(ingredients));
@@ -63,7 +63,7 @@ public class IngredientSelectionPanel extends JPanel {
     return List.copyOf(selectedIngredients);
   }
 
-  /** Clears all selected ingredients and refreshes the chips. */
+  /** Clears all selected ingredients. */
   public void clearSelection() {
     selectedIngredients.clear();
     renderChips();
@@ -92,18 +92,17 @@ public class IngredientSelectionPanel extends JPanel {
 
       updateChipColor(chip);
 
-      chip.addActionListener(
-          e -> {
-            if (chip.isSelected()) {
-              selectedIngredients.add(ingredient);
-            } else {
-              selectedIngredients.remove(ingredient);
-            }
+      chip.addActionListener(e -> {
+        if (chip.isSelected()) {
+          selectedIngredients.add(ingredient);
+        } else {
+          selectedIngredients.remove(ingredient);
+        }
 
-            updateChipColor(chip);
+        updateChipColor(chip);
 
-            onSelectionChanged.accept(selectedIngredients.size());
-          });
+        onSelectionChanged.accept(selectedIngredients.size());
+      });
 
       chips.add(chip);
     }

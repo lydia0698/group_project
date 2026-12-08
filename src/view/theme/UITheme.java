@@ -5,7 +5,7 @@ import java.awt.Color;
 import java.awt.Font;
 import javax.swing.UIManager;
 
-/** Defines shared colors, fonts, dimensions, and Swing defaults for the application. */
+/** Defines the application's shared Swing colors, dimensions, fonts, and look and feel. */
 public final class UITheme {
 
   private UITheme() {}

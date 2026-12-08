@@ -13,12 +13,12 @@ public class RoundedPanel extends JPanel {
   private final int radius;
   private Color cardBackground;
 
-  /** Creates a rounded panel with the default theme settings. */
+  /** Creates a rounded panel using the shared card style. */
   public RoundedPanel() {
     this(UITheme.CARD_RADIUS, UITheme.CARD_BG);
   }
 
-  /** Creates a rounded panel with the given corner radius and background color. */
+  /** Creates a rounded panel with a custom radius and background. */
   public RoundedPanel(int radius, Color cardBackground) {
     if (radius < 0 || cardBackground == null) {
       throw new IllegalArgumentException("Radius and background are required");
@@ -28,7 +28,7 @@ public class RoundedPanel extends JPanel {
     setOpaque(false);
   }
 
-  /** Updates the color used to paint the rounded background. */
+  /** Updates the painted card background. */
   public void setCardBackground(Color cardBackground) {
     if (cardBackground == null) {
       throw new IllegalArgumentException("Card background is required");

@@ -11,7 +11,7 @@ public final class IngredientEmojiMapper {
 
   private IngredientEmojiMapper() {}
 
-  /** Returns the emoji that represents the given ingredient. */
+  /** Returns an emoji for the ingredient, or a package symbol when none is known. */
   public static String emojiFor(String ingredientName) {
     if (ingredientName == null || ingredientName.isBlank()) {
       return "📦";

@@ -1,10 +1,14 @@
 package use_case.search_recipes;
 
+/** Defines the operations exposed by the recipe-search use case. */
 public interface SearchRecipesInputBoundary {
 
-    void loadPantryIngredients();
+  /** Loads the ingredient choices from the pantry. */
+  void loadPantryIngredients();
 
-    void searchByIngredients(SearchRecipesInputData inputData);
+  /** Searches for recipes containing all selected ingredients. */
+  void searchByIngredients(SearchRecipesInputData inputData);
 
-    void selectRecipe(SelectRecipeInputData inputData);
+  /** Loads details for the selected recipe. */
+  void selectRecipe(SelectRecipeInputData inputData);
 }
