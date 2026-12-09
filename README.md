@@ -469,6 +469,18 @@ The following diagram shows the UC2 Clean Architecture structure, including the 
 
 [PlantUML source](docs/diagrams/uc3-class.puml)
 
+#### Manage Pantry: Clean Architecture
+
+![Manage Pantry class diagram](docs/diagrams/manage-pantry-class.png)
+
+[PlantUML source](docs/diagrams/manage-pantry-class.puml)
+
+#### Manage Pantry: Complete Workflow
+
+![Manage Pantry workflow diagram](docs/diagrams/manage-pantry-flow-control.png)
+
+[PlantUML source](docs/diagrams/manage-pantry-flow-control.puml)
+
 ### Sequence Diagrams
 
 #### UC2: Search Recipes by Pantry Ingredients
